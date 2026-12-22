@@ -1,0 +1,2530 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#07050d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="description" content="لعبة مبارزة كروت على نظام يوجي-أوه: وحوش أصلية بمستويات وتضحيات، ملعب كامل، تعاليم وفخاخ.">
+<title>أساطير الظل — مبارزة كروت</title>
+<style>
+/* ============ أرضية اللعبة: أساطير الظل ============ */
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#07050d; --bg2:#0d0a18; --panel:#151024; --panel2:#1c1530;
+  --gold:#e3bd72; --gold2:#f6dfae; --line:rgba(227,189,114,.28);
+  --txt:#f0e9dc; --dim:#a79bb8; --red:#e0574f; --green:#54c48b; --blue:#5aa9e6;
+  --cw:80px; --gap:5px; --rad:7px;
+  --fh:"Segoe UI","Tahoma","Noto Naskh Arabic","Arial",sans-serif;
+}
+html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg);color:var(--txt);
+  font-family:var(--fh);user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+body{touch-action:manipulation}
+#app{position:fixed;inset:0;overflow:hidden}
+.screen{position:absolute;inset:0;display:none;flex-direction:column}
+.screen.on{display:flex}
+
+/* ---------- خلفية ---------- */
+.bgfx{position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:
+   radial-gradient(60% 45% at 50% 0%,rgba(120,70,200,.20),transparent 70%),
+   radial-gradient(55% 45% at 50% 100%,rgba(190,140,60,.14),transparent 70%),
+   radial-gradient(90% 70% at 50% 50%,#100c1c 0%,#07050d 75%);
+}
+.bgfx:after{content:"";position:absolute;inset:0;opacity:.35;
+  background-image:radial-gradient(rgba(255,255,255,.10) 1px,transparent 1px);
+  background-size:46px 46px;mask-image:radial-gradient(70% 60% at 50% 45%,#000,transparent 80%)}
+
+/* ---------- القائمة ---------- */
+#menu{justify-content:center;align-items:center;padding:14px;overflow-y:auto}
+.menu-wrap{position:relative;z-index:1;width:100%;max-width:760px;display:flex;flex-direction:column;
+  align-items:center;gap:14px;padding:6px 0}
+.logo{font-size:clamp(26px,7vw,44px);font-weight:800;letter-spacing:.5px;text-align:center;
+  background:linear-gradient(180deg,#fff4d6,#e3bd72 55%,#a9772f);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+  filter:drop-shadow(0 3px 14px rgba(227,189,114,.35));line-height:1.15}
+.sub{color:var(--dim);font-size:13px;text-align:center;margin-top:-6px}
+.menu-sec{width:100%}
+.menu-sec h3{margin:0 0 7px;font-size:13px;color:var(--gold);font-weight:700;letter-spacing:.3px}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.opt{background:linear-gradient(180deg,var(--panel2),var(--panel));border:1px solid var(--line);
+  border-radius:10px;padding:10px 11px;cursor:pointer;transition:.15s;position:relative;overflow:hidden}
+.opt:hover{border-color:rgba(227,189,114,.6);transform:translateY(-1px)}
+.opt.sel{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 6px 20px rgba(227,189,114,.16)}
+.opt .t{font-weight:700;font-size:14px}
+.opt .d{font-size:11.5px;color:var(--dim);margin-top:3px;line-height:1.4}
+.opt.sel:after{content:"✓";position:absolute;top:7px;left:9px;color:var(--gold);font-size:13px;font-weight:800}
+.btnrow{display:flex;gap:9px;flex-wrap:wrap;justify-content:center;width:100%}
+.btn{font-family:var(--fh);font-size:14px;font-weight:700;color:#20180a;cursor:pointer;
+  background:linear-gradient(180deg,#f7e3b4,#e3bd72 60%,#c99b48);
+  border:none;border-radius:10px;padding:11px 20px;box-shadow:0 6px 18px rgba(227,189,114,.25);
+  transition:.15s}
+.btn:active{transform:translateY(1px)}
+.btn.ghost{background:linear-gradient(180deg,var(--panel2),var(--panel));color:var(--txt);
+  border:1px solid var(--line);box-shadow:none}
+.btn.ghost:hover{border-color:rgba(227,189,114,.55)}
+.btn[disabled]{opacity:.4;pointer-events:none}
+
+/* ---------- شاشة المبارزة ---------- */
+#duel{background:var(--bg)}
+.hud{position:relative;z-index:1;display:flex;align-items:center;gap:8px;padding:4px 7px;background:linear-gradient(180deg,rgba(20,16,32,.95),rgba(20,16,32,.55));
+  border-bottom:1px solid rgba(227,189,114,.16);min-height:0;flex:0 0 auto}
+.hud.bottom{border-bottom:none;border-top:1px solid rgba(227,189,114,.16);
+  background:linear-gradient(0deg,rgba(20,16,32,.95),rgba(20,16,32,.55))}
+.pname{font-size:11.5px;font-weight:700;color:var(--gold);white-space:nowrap}
+.lpwrap{display:flex;flex-direction:column;gap:2px;min-width:96px}
+.lpnum{font-size:clamp(13px,3.4vw,17px);font-weight:800;letter-spacing:.4px;font-variant-numeric:tabular-nums}
+.lpbar{height:4px;border-radius:3px;background:rgba(255,255,255,.10);overflow:hidden}
+.lpbar i{display:block;height:100%;background:linear-gradient(90deg,#54c48b,#a8e063);transition:width .4s}
+.lpbar.low i{background:linear-gradient(90deg,#e0574f,#f0a05a)}
+.hud .spacer{flex:1}
+.pill{display:flex;align-items:center;gap:4px;font-size:10.5px;color:var(--dim);
+  background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);border-radius:20px;padding:3px 8px;white-space:nowrap}
+.pill b{color:var(--txt);font-size:11px}
+.iconbtn{width:26px;height:26px;border-radius:50%;border:1px solid var(--line);background:rgba(255,255,255,.04);
+  color:var(--gold);font-size:13px;font-weight:800;cursor:pointer;display:grid;place-items:center;flex:0 0 auto}
+.iconbtn:hover{background:rgba(227,189,114,.15)}
+
+.arena{position:relative;z-index:1;flex:1 1 auto;min-height:0;display:flex;align-items:stretch;justify-content:center;
+  padding:2px 3px;gap:2px;overflow:hidden}
+.arena:before{content:"";position:absolute;left:50%;top:50%;width:min(94vw,78vh);aspect-ratio:1;
+  transform:translate(-50%,-50%);border-radius:50%;pointer-events:none;
+  background:
+    radial-gradient(circle,rgba(227,189,114,.07) 0 26%,transparent 27%),
+    radial-gradient(circle,rgba(227,189,114,.05) 0 34%,transparent 35%),
+    repeating-conic-gradient(from 0deg at 50% 50%,rgba(227,189,114,.09) 0deg 1.2deg,transparent 1.2deg 15deg);
+  mask-image:radial-gradient(circle,#000 34%,rgba(0,0,0,.55) 46%,transparent 62%)}
+.pilescol{display:flex;flex-direction:column;justify-content:space-between;flex:0 0 auto;width:var(--sidew,34px);padding:2px 0}
+.pgroup{display:flex;flex-direction:column;gap:4px}
+.pile{width:var(--sidew,34px);height:calc(var(--sidew,34px)*1.34);border-radius:5px;
+  border:1px solid var(--line);background:linear-gradient(150deg,#241a3c,#141024);
+  display:grid;place-items:center;font-size:8.5px;color:var(--dim);position:relative;overflow:hidden}
+.pile .n{position:absolute;bottom:1px;left:0;right:0;text-align:center;font-size:8px;color:var(--gold);
+  background:rgba(0,0,0,.55)}
+.pile.gy{background:linear-gradient(150deg,#2a1a1a,#140f14);border-color:rgba(224,87,79,.35)}
+.board{display:flex;flex-direction:column;justify-content:space-evenly;gap:var(--gap);flex:0 1 auto;min-width:0;padding:1px 0}
+.half{display:flex;flex-direction:column;gap:var(--gap)}
+.row{display:flex;gap:var(--gap);justify-content:center}
+.mid{display:flex;align-items:center;justify-content:center;gap:8px;height:auto;min-height:26px;position:relative;padding:0 2px;z-index:2}
+.mid:before,.mid:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
+.lastlog{flex:1;font-size:10.5px;color:#cfc4dd;text-align:right;white-space:nowrap;overflow:hidden;
+  text-overflow:ellipsis;min-width:0;padding-inline-start:4px}
+.lastlog.hl{color:#fff3d6}
+.lastlog.bad{color:#ffc9c5}
+.phase-tag{flex:0 0 auto;font-size:10px;font-weight:700;color:var(--gold);background:rgba(227,189,114,.10);
+  border:1px solid var(--line);border-radius:20px;padding:2px 10px;white-space:nowrap}
+
+/* ---------- الأماكن ---------- */
+.slot{width:var(--cw);height:calc(var(--cw)*1.45);border-radius:var(--rad);position:relative;
+  border:1px solid rgba(227,189,114,.17);
+  background:radial-gradient(70% 60% at 50% 40%,rgba(120,90,190,.10),rgba(255,255,255,.015));
+  transition:border-color .15s,box-shadow .15s}
+.slot.fs{width:calc(var(--cw)*.78)}
+.slot.valid{border-color:rgba(84,196,139,.75);box-shadow:0 0 0 1px rgba(84,196,139,.35) inset,0 0 14px rgba(84,196,139,.25);cursor:pointer}
+.slot.hover{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 0 16px rgba(227,189,114,.3)}
+
+/* ---------- الكارت ---------- */
+.card{position:absolute;inset:0;border-radius:var(--rad);overflow:hidden;
+  background:linear-gradient(160deg,#2a2140,#161022);border:1px solid rgba(227,189,114,.5);
+  box-shadow:0 3px 10px rgba(0,0,0,.55);display:flex;flex-direction:column;
+  transition:transform .18s,box-shadow .18s;cursor:default}
+.card .art{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#0c0916}
+.card .art svg{width:100%;height:100%;display:block}
+.card .name{flex:0 0 auto;font-size:calc(var(--cw)*.108);font-weight:700;text-align:center;line-height:1.1;
+  padding:1px 2px 2px;background:linear-gradient(180deg,#3a2b1a,#241a12);color:#f6e6c6;
+  border-top:1px solid rgba(227,189,114,.35);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;
+  -webkit-box-orient:vertical;min-height:calc(var(--cw)*.24)}
+.card .stats{flex:0 0 auto;display:flex;justify-content:space-between;gap:2px;padding:0 3px 1px;
+  font-size:calc(var(--cw)*.10);font-weight:700;color:#d9cbb6;background:#1a1424;
+  font-variant-numeric:tabular-nums}
+.card .stats .a{color:#ffcf8a}.card .stats .d{color:#8fd0ff}
+.card .lvl{position:absolute;top:1.5px;right:2px;display:flex;gap:1px;z-index:3;flex-direction:row-reverse;flex-wrap:nowrap}
+.card .lvl i{width:calc(var(--cw)*.055);height:calc(var(--cw)*.055);border-radius:50%;
+  background:radial-gradient(circle at 35% 30%,#fff3c9,#e3bd72 60%,#8a6224);
+  box-shadow:0 0 3px rgba(246,223,174,.85);display:block}
+.card.spell{background:linear-gradient(160deg,#123a3a,#0d1c22);border-color:rgba(90,169,230,.55)}
+.card.trap{background:linear-gradient(160deg,#3b1430,#1b0e1a);border-color:rgba(226,110,190,.55)}
+.card.spell .name{background:linear-gradient(180deg,#0f4a4a,#0a2b2f);color:#c9f5ee;border-color:rgba(90,169,230,.4)}
+.card.trap .name{background:linear-gradient(180deg,#54143f,#330d26);color:#ffd4ef;border-color:rgba(226,110,190,.4)}
+.card .kind{position:absolute;top:2px;left:3px;font-size:calc(var(--cw)*.10);font-weight:800;color:#fff;
+  background:rgba(0,0,0,.5);border-radius:4px;padding:0 3px;z-index:3}
+.card.down{background:linear-gradient(160deg,#2b2440,#12101e);border-color:rgba(227,189,114,.4)}
+.card.down .back{position:absolute;inset:0;display:grid;place-items:center;
+  background:repeating-linear-gradient(45deg,rgba(227,189,114,.07) 0 6px,transparent 6px 12px),
+    radial-gradient(60% 50% at 50% 45%,#3a2a5e,#150f26 75%)}
+.card.down .back:after{content:"⟡";font-size:calc(var(--cw)*.42);color:rgba(227,189,114,.55);
+  text-shadow:0 0 12px rgba(227,189,114,.6)}
+.card.tapped{transform:rotate(90deg) scale(.94)}
+.card.atk{box-shadow:0 0 0 2px #ff9b4a,0 0 18px rgba(255,155,74,.5)}
+.card.def{box-shadow:0 0 0 2px #5aa9e6,0 0 18px rgba(90,169,230,.45)}
+.card.sel{box-shadow:0 0 0 2px var(--gold),0 0 22px rgba(227,189,114,.6);transform:translateY(-3px)}
+.card.act{cursor:pointer}
+.card.act:hover{transform:translateY(-3px);box-shadow:0 0 0 1px var(--gold),0 6px 18px rgba(0,0,0,.6)}
+.card.dead{animation:die .45s forwards}
+@keyframes die{to{opacity:0;transform:scale(.7) rotate(6deg);filter:brightness(2)}}
+.card.enter{animation:enter .3s ease-out}
+@keyframes enter{from{opacity:0;transform:scale(.8) translateY(8px)}}
+.buff{position:absolute;bottom:0;left:0;right:0;font-size:calc(var(--cw)*.095);text-align:center;
+  background:rgba(0,0,0,.65);color:#8ef0b6;z-index:3;font-weight:700}
+
+/* ---------- اليد ---------- */
+.handzone{flex:0 0 auto;position:relative;z-index:1;padding:2px 4px 4px;min-height:0}
+.hand{display:flex;justify-content:center;align-items:flex-end;gap:0;height:calc(var(--hcw)*1.45);
+  position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-top:2px}
+.hand::-webkit-scrollbar{display:none}
+.hand .card{position:relative;width:var(--hcw);height:calc(var(--hcw)*1.45);flex:0 0 auto;
+  margin-left:calc(var(--hcw)*-.30)}
+.hand .card:first-child{margin-left:0}
+.hand .card.act:hover{transform:translateY(-14px) scale(1.06);z-index:20}
+.hand .card.sel{transform:translateY(-14px) scale(1.06);z-index:21}
+.handempty{color:var(--dim);font-size:11px;align-self:center}
+
+/* ---------- شريط الأفعال ---------- */
+.actions{display:flex;gap:6px;align-items:center;justify-content:center;flex-wrap:wrap;
+  padding:3px 2px 1px;min-height:0}
+.act-btn{font-family:var(--fh);font-size:12px;font-weight:700;color:var(--txt);cursor:pointer;
+  background:linear-gradient(180deg,#2b2144,#191227);border:1px solid var(--line);
+  border-radius:8px;padding:7px 11px;white-space:nowrap;transition:.12s}
+.act-btn:hover{border-color:var(--gold);color:#fff8e8}
+.act-btn.pri{background:linear-gradient(180deg,#f7e3b4,#d9b063);color:#221803;border-color:#f0d59b}
+.act-btn[disabled]{opacity:.32;pointer-events:none}
+.hint{padding-top:1px;font-size:11px;color:var(--gold2);text-align:center;padding:0 6px;min-height:14px;line-height:1.3}
+
+/* ---------- السجل ---------- */
+@keyframes fadein{from{opacity:0;transform:translateY(4px)}}
+
+/* ---------- نافذة ---------- */
+.modal{position:absolute;inset:0;display:none;place-items:center;z-index:60;padding:14px;
+  background:rgba(4,3,9,.78);backdrop-filter:blur(3px)}
+.modal.on{display:grid}
+.sheet{width:100%;max-width:440px;max-height:88%;overflow-y:auto;background:linear-gradient(180deg,#1d1630,#120e1e);
+  border:1px solid var(--line);border-radius:14px;padding:14px;box-shadow:0 20px 60px rgba(0,0,0,.7)}
+.sheet h2{margin:0 0 8px;font-size:16px;color:var(--gold)}
+.sheet p,.sheet li{font-size:12.5px;line-height:1.65;color:#ded5e8}
+.sheet ul{padding-inline-start:16px;margin:6px 0}
+.sheet .row2{display:flex;gap:8px;justify-content:flex-end;margin-top:12px;flex-wrap:wrap}
+.sheet .kv{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px dashed rgba(255,255,255,.07)}
+.sheet .kv b{color:var(--gold2)}
+.choices{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+.choice{background:linear-gradient(180deg,#251b3d,#171126);border:1px solid var(--line);border-radius:9px;
+  padding:9px 11px;cursor:pointer;font-size:12.5px;font-weight:600}
+.choice:hover{border-color:var(--gold);background:linear-gradient(180deg,#31254d,#1d1530)}
+.choice small{display:block;font-weight:400;color:var(--dim);font-size:11px;margin-top:2px}
+
+/* ---------- عرض الكارت مكبر ---------- */
+#zoom{position:absolute;inset:0;display:none;place-items:center;z-index:70;background:rgba(4,3,9,.85);padding:16px}
+#zoom.on{display:grid}
+#zoom .big{width:min(78vw,300px);height:min(113vw,435px);max-height:76vh;position:relative;
+  border-radius:12px;overflow:hidden;box-shadow:0 24px 60px rgba(0,0,0,.8)}
+#zoom .desc{margin-top:10px;max-width:340px;font-size:12px;line-height:1.6;color:#ded5e8;text-align:center}
+
+/* ---------- أرقام عائمة ---------- */
+.float{position:absolute;font-weight:800;font-size:16px;pointer-events:none;z-index:50;
+  animation:floatup 1s ease-out forwards;text-shadow:0 2px 6px #000}
+@keyframes floatup{to{transform:translateY(-34px);opacity:0}}
+
+/* ---------- النتيجة ---------- */
+#result .sheet{max-width:380px;text-align:center}
+#result .big{font-size:24px;font-weight:800;margin:4px 0 8px}
+</style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ============ القائمة ============ -->
+  <section id="menu" class="screen on">
+    <div class="bgfx"></div>
+    <div class="menu-wrap">
+      <div class="logo">أساطير الظل</div>
+      <div class="sub">مبارزة كروت على نظام يوجي-أوه · وحوش وتعاليم وفخاخ من تصميمنا</div>
+      <div class="menu-sec">
+        <h3>مجموعتك</h3>
+        <div class="opts" id="deck-opts"></div>
+      </div>
+      <div class="menu-sec">
+        <h3>وضع اللعب</h3>
+        <div class="opts" id="mode-opts"></div>
+      </div>
+      <div class="menu-sec" id="diff-wrap">
+        <h3>مستوى الخصم</h3>
+        <div class="opts" id="diff-opts"></div>
+      </div>
+      <div class="btnrow">
+        <button class="btn" id="start">ابدأ المبارزة</button>
+        <button class="btn ghost" id="help-btn">كيف تلعب؟</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ المبارزة ============ -->
+  <section id="duel" class="screen">
+    <div class="bgfx"></div>
+
+    <header class="hud" data-side="opp">
+      <div class="pname">الخصم</div>
+      <div class="lpwrap">
+        <div class="lpnum">8000</div>
+        <div class="lpbar"><i style="width:100%"></i></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="pill">يد <b class="hand-n">5</b></div>
+      <div class="pill">مجموعة <b class="deck-n">35</b></div>
+      <div class="pill">مقبرة <b class="gy-n">0</b></div>
+      <button class="iconbtn" id="duel-help" title="القواعد">!</button>
+      <button class="iconbtn" id="fs" title="ملء الشاشة">⛶</button>
+      <button class="iconbtn" id="menu-btn" title="القائمة">☰</button>
+    </header>
+
+    <div class="arena">
+      <div class="board">
+        <div class="half opp">
+          <div class="row strow"></div>
+          <div class="row monrow"></div>
+        </div>
+        <div class="mid"><div class="lastlog" id="lastlog"></div><span class="phase-tag"></span></div>
+        <div class="half me">
+          <div class="row monrow"></div>
+          <div class="row strow"></div>
+        </div>
+      </div>
+      <div class="pilescol">
+        <div class="pgroup">
+          <div class="pile" data-side="opp" data-pile="gy">مقبرة<span class="n">0</span></div>
+          <div class="pile" data-side="opp" data-pile="deck">مجموعة<span class="n">0</span></div>
+        </div>
+        <div class="pgroup">
+          <div class="pile" data-side="me" data-pile="deck">مجموعة<span class="n">0</span></div>
+          <div class="pile" data-side="me" data-pile="gy">مقبرة<span class="n">0</span></div>
+        </div>
+      </div>
+    </div>
+
+    <header class="hud bottom" data-side="me">
+      <div class="pname">أنت</div>
+      <div class="lpwrap">
+        <div class="lpnum">8000</div>
+        <div class="lpbar"><i style="width:100%"></i></div>
+      </div>
+      <div class="spacer"></div>
+      <div class="pill">يد <b class="hand-n">5</b></div>
+      <div class="pill">مجموعة <b class="deck-n">35</b></div>
+      <div class="pill">مقبرة <b class="gy-n">0</b></div>
+      <button class="iconbtn" id="snd" title="الصوت">🔊</button>
+    </header>
+
+    <footer class="handzone">
+      <div class="hint" id="hint"></div>
+      <div class="hand" id="hand"></div>
+      <div class="actions" id="actions"></div>
+    </footer>
+  </section>
+
+  <!-- ============ نافذة عامة ============ -->
+  <div class="modal" id="modal"><div class="sheet"></div></div>
+
+  <!-- ============ تكبير الكارت ============ -->
+  <div id="zoom"><div style="display:flex;flex-direction:column;align-items:center">
+    <div class="big"></div><div class="desc"></div>
+  </div></div>
+
+  <!-- ============ القواعد ============ -->
+  <div class="modal" id="help">
+    <div class="sheet">
+      <h2>كيف تلعب</h2>
+      <p><b style="color:var(--gold2)">الهدف:</b> أنزل نقاط حياة الخصم من 8000 إلى صفر، أو اجعله يعجز عن السحب.</p>
+      <ul>
+        <li><b>الملعب:</b> لكل لاعب 5 مناطق وحوش، و5 مناطق تعاليم/فخاخ، ومنطقة ميدان، ومجموعة، ومقبرة.</li>
+        <li><b>الدور:</b> سحب ← رئيسية ← قتال ← نهاية. لك استدعاء طبيعي واحد في الدور.</li>
+        <li><b>المستويات والتضحية:</b> وحش مستوى 1–4 يُستدعى بدون تضحية. مستوى 5–6 يحتاج تضحية وحش واحد. مستوى 7–8 يحتاج تضحيتين. الضحايا تُرسل من وحوشك إلى المقبرة قبل الاستدعاء.</li>
+        <li><b>وضع الدفاع مقلوباً:</b> "وضع دفاع مقلوب" ينزل الوحش على ظهره. لا يهاجم، وقوته تُحسب وقت الهجوم عليه فقط، ثم ينكشف.</li>
+        <li><b>القتال:</b> وحش الهجوم يضرب وحش الخصم: هجوم ضد هجوم ← الأقل يُدمَّر والفرق ضرر على صاحبه. هجوم ضد دفاع ← لو الهجوم أعلى يُدمَّر المدافع بلا ضرر، ولو الدفاع أعلى تأخذ أنت الفرق.</li>
+        <li><b>هجوم مباشر:</b> لو لا يوجد وحش عند الخصم، الضربة كاملة على نقاط حياته.</li>
+        <li><b>التعاليم:</b> تُفعّل من اليد فوراً. <b>الفخاخ:</b> تُوضع مقلوبة ولا تُفعّل قبل دورك القادم، ثم تنطلق في الوقت المناسب.</li>
+      </ul>
+      <p style="color:var(--dim);font-size:11.5px">اسحب الكارت أو اضغط "تفاصيل" لرؤية قوته ووصفه. زر ⛶ يملأ الشاشة.</p>
+      <div class="row2"><button class="btn" id="help-close">تمام</button></div>
+    </div>
+  </div>
+
+  <!-- ============ النتيجة ============ -->
+  <section id="result" class="screen">
+    <div class="bgfx"></div>
+    <div class="sheet" style="margin:auto">
+      <div class="big"></div>
+      <div class="why" style="color:var(--dim);font-size:12.5px"></div>
+      <div class="det" style="margin-top:12px"></div>
+      <div class="row2" style="justify-content:center">
+        <button class="btn" id="again">مبارزة جديدة</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+<script>
+/* ================= بيانات الكروت (وحوش وتعاليم وفخاخ أصلية) ================= */
+const ATTR = {dark:"ظلام", light:"نور", earth:"أرض", water:"ماء", fire:"نار", wind:"ريح"};
+
+/* الوحوش: lvl مستوى، atk/def، fam عائلة الرسم، pal ألوان، desc وصف */
+const MONSTERS = [
+  /* ---- أساطير الظل ---- */
+  {id:"m01", n:"تنين الظلال الصغير", e:"Shadow Whelp", fam:"dragon", attr:"dark", lvl:3, atk:1200, def:800,
+   pal:["#2a1a4a","#8b6bff","#c9b3ff"], desc:"صغير الحجم لكن أنفاسه تخفي ظلاماً لا ينام."},
+  {id:"m02", n:"ساحر العتمة المبتدئ", e:"Dark Magus Initiate", fam:"spellcaster", attr:"dark", lvl:4, atk:1500, def:1200,
+   pal:["#1d1b3a","#7f5af0","#d0c4ff"], desc:"يتعلم السحر من كتب لا يقرأها إلا في الظلام."},
+  {id:"m03", n:"حارس المقبرة", e:"Tomb Guardian", fam:"rock", attr:"earth", lvl:4, atk:1000, def:1900,
+   pal:["#2b2418","#b08a4a","#e8d3a0"], desc:"يقف أمام القبور منذ ألف عام ولم يتحرك خطوة."},
+  {id:"m04", n:"شيطان الشرار", e:"Ember Fiend", fam:"fiend", attr:"fire", lvl:3, atk:1300, def:900,
+   pal:["#3a1220","#ff6b3d","#ffd0a0"], desc:"كل كلمة منه تحرق الهواء قبل أن تصل."},
+  {id:"m05", n:"تنين العاصفة السوداء", e:"Black Storm Dragon", fam:"dragon", attr:"dark", lvl:6, atk:2300, def:1800,
+   pal:["#141a30","#4f7bff","#a8c4ff"], desc:"يظهر حيث تتجمع السحب ولا يترك خلفه إلا الرماد."},
+  {id:"m06", n:"سيد الجحيم", e:"Hell Sovereign", fam:"fiend", attr:"dark", lvl:7, atk:2600, def:2100,
+   pal:["#2a0f24","#e0479b","#ffb3d9"], desc:"يحكم بالخوف، ويطلب من أتباعه اسماً واحداً كل ليلة."},
+  {id:"m07", n:"تنين الفناء", e:"Annihilation Dragon", fam:"dragon", attr:"dark", lvl:8, atk:2900, def:2400,
+   pal:["#200f0f","#ff4d4d","#ffc2a0"], desc:"يقال إن زفيره يمحو المدينة واسمها من الخريطة."},
+  {id:"m08", n:"عين الظلام", e:"Eye of Darkness", fam:"fiend", attr:"dark", lvl:2, atk:700, def:1000,
+   pal:["#1a1030","#a35bff","#e6ccff"], desc:"عين واحدة تراقب من زاوية لا تنظر إليها أبداً."},
+  {id:"m09", n:"جندي الأشباح", e:"Ghost Soldier", fam:"warrior", attr:"dark", lvl:3, atk:1100, def:1000,
+   pal:["#1c2230","#7f97c4","#d7e4ff"], desc:"درعه ما زال من معركة نسيها الجميع."},
+
+  /* ---- أبناء النور ---- */
+  {id:"m10", n:"فارس الفجر", e:"Dawn Knight", fam:"warrior", attr:"light", lvl:4, atk:1700, def:1200,
+   pal:["#2a2410","#ffd166","#fff3cf"], desc:"يقاتل أول ما يلمس النور حافة الأفق."},
+  {id:"m11", n:"كاهنة النور", e:"Light Priestess", fam:"spellcaster", attr:"light", lvl:3, atk:1200, def:1400,
+   pal:["#1b2436","#ffe6a7","#ffffff"], desc:"صلاتها تعيد للمنهكين نصف قوتهم."},
+  {id:"m12", n:"حصان الرياح", e:"Wind Steed", fam:"beast", attr:"wind", lvl:3, atk:1300, def:1100,
+   pal:["#142a24","#5fe0b0","#c6ffe9"], desc:"لا تسمع خطواته، تسمع الهواء يفرّ من طريقه."},
+  {id:"m13", n:"طائر الكرستال", e:"Crystal Bird", fam:"avian", attr:"wind", lvl:2, atk:900, def:700,
+   pal:["#12263a","#7fd8ff","#dff6ff"], desc:"ريشه يلمع قبل أن يظهر بثانية."},
+  {id:"m14", n:"ملاك الحراسة", e:"Guardian Angel", fam:"fairy", attr:"light", lvl:5, atk:1900, def:2000,
+   pal:["#20243a","#c7d4ff","#ffffff"], desc:"لا يهاجم أولاً، لكنه لا يتراجع أبداً."},
+  {id:"m15", n:"تنين النور الأبيض", e:"White Light Dragon", fam:"dragon", attr:"light", lvl:7, atk:2700, def:2300,
+   pal:["#1d2233","#eaf2ff","#8fb8ff"], desc:"جناحاه يفتحان السماء كأنها باب."},
+  {id:"m16", n:"قاضية العدالة", e:"Justice Arbiter", fam:"warrior", attr:"light", lvl:6, atk:2200, def:1800,
+   pal:["#2b2418","#e8d9a0","#fffbe8"], desc:"تحكم في ساحة المعركة بالحكم نفسه الذي تحكم به في المحكمة."},
+  {id:"m17", n:"آلة الحصار", e:"Siege Engine", fam:"machine", attr:"earth", lvl:4, atk:1600, def:1800,
+   pal:["#22262b","#9aa7b4","#dfe7ee"], desc:"بطيئة، لكنها لا تتوقف حتى ينهار السور."},
+
+  /* ---- غابة الوحوش ---- */
+  {id:"m18", n:"ذئب الغابة", e:"Forest Wolf", fam:"beast", attr:"earth", lvl:3, atk:1400, def:900,
+   pal:["#1b2416","#8fb04a","#e2f5b0"], desc:"يقطع الغابة في صمت ويظهر دائماً من الخلف."},
+  {id:"m19", n:"أفعى الأنهار", e:"River Serpent", fam:"aqua", attr:"water", lvl:4, atk:1500, def:1300,
+   pal:["#0f2436","#3fb0d8","#c2f0ff"], desc:"تتحرك مع التيار، والتيار يطيعها."},
+  {id:"m20", n:"شجرة الأرواح", e:"Spirit Tree", fam:"plant", attr:"earth", lvl:4, atk:900, def:2000,
+   pal:["#16241a","#5fc47a","#d3ffdc"], desc:"جذورها تحرس ما نسيته الغابة."},
+  {id:"m21", n:"صقر الجبال", e:"Mountain Hawk", fam:"avian", attr:"wind", lvl:3, atk:1250, def:1000,
+   pal:["#2a2016","#d8a24a","#ffe9bf"], desc:"يرى فريسته من قمة لا يصله إليها أحد."},
+  {id:"m22", n:"وحش الصخور", e:"Boulder Beast", fam:"rock", attr:"earth", lvl:4, atk:1100, def:2100,
+   pal:["#26221c","#a08a6a","#e4d8c4"], desc:"يظن البعض أنه صخرة، حتى يفتح عينيه."},
+  {id:"m23", n:"تنين الغابة الأم", e:"Elder Forest Dragon", fam:"dragon", attr:"earth", lvl:6, atk:2100, def:2000,
+   pal:["#14251c","#59b06a","#ccf0c4"], desc:"تحمي الغابة كما تحمي الأم صغارها، بلا رحمة."},
+  {id:"m24", n:"عمالقة الأشجار", e:"Titan Treant", fam:"plant", attr:"earth", lvl:7, atk:2500, def:2600,
+   pal:["#1d2410","#9ec24a","#ecffc0"], desc:"خطوة واحدة منه تهز الأرض التي يقف عليها."},
+  {id:"m25", n:"حوت الأعماق", e:"Abyss Whale", fam:"aqua", attr:"water", lvl:5, atk:1800, def:2200,
+   pal:["#0d1c2e","#4b8fdd","#c8e4ff"], desc:"يغني في الأعماق فيصمت البحر كله."},
+
+  /* ---- مشتركة ---- */
+  {id:"m26", n:"كائن الضباب", e:"Mist Wisp", fam:"fairy", attr:"wind", lvl:1, atk:400, def:300,
+   pal:["#1d2030","#9fb6d8","#eaf2ff"], desc:"يختفي إن نظرت إليه مباشرة."},
+  {id:"m27", n:"حجر الحماية", e:"Guard Stone", fam:"rock", attr:"earth", lvl:2, atk:300, def:1500,
+   pal:["#20222a","#8d97a8","#dfe6f0"], desc:"حجر صغير، لكن من يقف خلفه يبقى واقفاً."},
+  {id:"m28", n:"سيف الريح", e:"Wind Blade", fam:"warrior", attr:"wind", lvl:4, atk:1650, def:1000,
+   pal:["#152430","#6fd4e0","#d6f8ff"], desc:"ضربته تصل قبل أن تسمع صوتها."},
+];
+
+/* التعاليم: eff نوع التأثير */
+const SPELLS = [
+  {id:"s01", n:"سيف الفجر", e:"Dawn Blade", sub:"تجهيز", eff:"equipAtk", val:700,
+   desc:"جهّز وحشاً: يزيد هجومه 700 نقطة."},
+  {id:"s02", n:"درع الحجر", e:"Stone Aegis", sub:"تجهيز", eff:"equipDef", val:900,
+   desc:"جهّز وحشاً: تزيد دفاعه 900 نقطة."},
+  {id:"s03", n:"نهر النور", e:"River of Light", sub:"عادية", eff:"draw", val:2,
+   desc:"اسحب كارتين من المجموعة."},
+  {id:"s04", n:"صاعقة السماء", e:"Sky Bolt", sub:"عادية", eff:"destroyLow", val:1600,
+   desc:"دمّر وحشاً مكشوفاً هجومه 1600 أو أقل."},
+  {id:"s05", n:"إحياء الأثر", e:"Ancient Revival", sub:"عادية", eff:"revive",
+   desc:"استدعِ خاص وحشاً من مقبرتك في وضع الدفاع."},
+  {id:"s06", n:"حقل العواصف", e:"Storm Field", sub:"ميدان", eff:"fieldAtk", val:300,
+   desc:"تعاليم ميدان: كل وحوشك تكسب 300 هجوم."},
+  {id:"s07", n:"عاصفة الفناء", e:"Ruin Storm", sub:"عادية", eff:"wipe",
+   desc:"دمّر كل الوحوش على الملعب، لك وخصمك."},
+  {id:"s08", n:"همسة الشفاء", e:"Healing Whisper", sub:"عادية", eff:"heal", val:1000,
+   desc:"استعد 1000 نقطة حياة."},
+  {id:"s09", n:"قبضة الغضب", e:"Fist of Wrath", sub:"سريعة", eff:"pump", val:1000,
+   desc:"وحش لك يزيد هجومه 1000 نقطة حتى نهاية الدور."},
+  {id:"s10", n:"كسر الدرع", e:"Shield Breaker", sub:"عادية", eff:"destroyDef",
+   desc:"دمّر وحشاً واحداً في وضع الدفاع على الملعب."},
+  {id:"s11", n:"تعويذة التضحية", e:"Tribute Rite", sub:"عادية", eff:"tributeDestroy",
+   desc:"ضحِّ بوحش لك: دمّر كارتَ تعليم أو فخ عند الخصم."},
+  {id:"s12", n:"بصيرة الثعبان", e:"Serpent Sight", sub:"عادية", eff:"drawHeal", val:1,
+   desc:"اسحب كارتاً واستعد 400 نقطة حياة."},
+];
+
+/* الفخاخ: trg شرط التفعيل */
+const TRAPS = [
+  {id:"t01", n:"فخ الحفر", e:"Pitfall", trg:"attack", eff:"negateDestroy",
+   desc:"عندما يعلن الخصم هجوماً: ألغِ الهجوم ودمّر المهاجم."},
+  {id:"t02", n:"درع الانعكاس", e:"Mirror Ward", trg:"damage", eff:"negateDamage",
+   desc:"عندما تصلك أضرار قتال: ألغِها."},
+  {id:"t03", n:"نداء الفجر", e:"Dawn Call", trg:"ownDestroyed", eff:"summonLow", val:1500,
+   desc:"عندما يُدمَّر وحش لك في القتال: استدعِ من مجموعتك وحشاً هجومه 1500 أو أقل في وضع الدفاع."},
+  {id:"t04", n:"شبكة الأسلاك", e:"Wire Net", trg:"attack", eff:"weakenAttacker", val:800,
+   desc:"عندما يهاجم الخصم: المهاجم يفقد 800 هجوم حتى نهاية الدور."},
+  {id:"t05", n:"فخ الارتداد", e:"Recoil Trap", trg:"oppSummon", eff:"destroySummoned",
+   desc:"عندما يستدعي الخصم وحشاً هجومه 2000 أو أكثر: دمّره."},
+  {id:"t06", n:"حائط الصد", e:"Bulwark", trg:"directAttack", eff:"negateAttack",
+   desc:"عندما يهاجم الخصم مباشرة: ألغِ الهجوم."},
+  {id:"t07", n:"صرخة التحذير", e:"Warning Cry", trg:"oppSpell", eff:"negateSpell",
+   desc:"عندما يفعّل الخصم تعليماً عادياً: ألغِه ودمّره."},
+  {id:"t08", n:"ألغام الأرض", e:"Land Mines", trg:"attack", eff:"weakenAll", val:500,
+   desc:"عندما يهاجم الخصم: كل وحوشه في وضع الهجوم تفقد 500 هجوم حتى نهاية الدور."},
+];
+
+/* المجموعات الثلاث */
+const DECKS = [
+  {id:"shadow", name:"أساطير الظل", desc:"تنانين وشياطين وسحر أسود. قوة عالية وتضحيات مطلوبة.",
+   list:["m01","m01","m01","m02","m02","m03","m03","m04","m04","m05","m05","m06","m07","m08","m08","m09","m09","m26","m26","m27",
+         "s01","s03","s03","s04","s04","s05","s07","s09","s10","s10","s11","s12",
+         "t01","t01","t02","t03","t04","t05","t07","t08"]},
+  {id:"light", name:"أبناء النور", desc:"فرسان وملائكة وآلات. توازن بين الهجوم والدفاع.",
+   list:["m09","m10","m10","m10","m11","m11","m12","m12","m13","m13","m14","m14","m15","m16","m17","m17","m26","m26","m28","m28",
+         "s01","s02","s03","s03","s04","s05","s06","s08","s09","s10","s10","s12",
+         "t01","t01","t02","t02","t03","t05","t06","t07"]},
+  {id:"forest", name:"غابة الوحوش", desc:"وحوش طبيعية بدفاع صلب وتضحيات ثقيلة.",
+   list:["m12","m12","m18","m18","m18","m19","m19","m20","m20","m21","m21","m22","m22","m23","m23","m24","m25","m26","m27","m27",
+         "s01","s02","s02","s03","s04","s04","s05","s06","s07","s08","s12","s12",
+         "t01","t01","t02","t03","t03","t04","t04","t08"]},
+];
+
+const ALL = {};
+MONSTERS.forEach(c=>{ALL[c.id]=Object.assign({type:"monster"},c)});
+SPELLS.forEach(c=>{ALL[c.id]=Object.assign({type:"spell"},c)});
+TRAPS.forEach(c=>{ALL[c.id]=Object.assign({type:"trap"},c)});
+
+/* عدد التضحيات المطلوبة للمستوى */
+function tributesNeeded(lvl){ if(lvl<=4) return 0; if(lvl<=6) return 1; return 2; }
+/* ================= رسم الوحوش: SVG مولّد لكل عائلة ================= */
+const MIX = (a,b,t)=>{
+  const h=s=>[1,3,5].map(i=>parseInt(s.substr(i,2),16));
+  const A=h(a),B=h(b);
+  const c=A.map((v,i)=>Math.round(v+(B[i]-v)*t));
+  return "#"+c.map(v=>v.toString(16).padStart(2,"0")).join("");
+};
+
+function artSVG(card){
+  const id = card.id;
+  const [base,hi,glow] = card.pal || ["#1b1b2a","#8f8fb0","#ddddff"];
+  const dark = MIX(base,"#05040a",.55);
+  const defs = `<defs>
+    <radialGradient id="bg${id}" cx="50%" cy="34%" r="78%">
+      <stop offset="0" stop-color="${MIX(base,hi,.45)}"/><stop offset=".62" stop-color="${MIX(base,"#07050d",.45)}"/>
+      <stop offset="1" stop-color="#07050d"/></radialGradient>
+    <linearGradient id="b${id}" x1="0" y1="0" x2=".3" y2="1">
+      <stop offset="0" stop-color="${MIX(base,hi,.85)}"/><stop offset=".45" stop-color="${MIX(base,"#000",.05)}"/>
+      <stop offset="1" stop-color="${dark}"/></linearGradient>
+    <radialGradient id="a${id}"><stop offset="0" stop-color="${glow}" stop-opacity=".5"/>
+      <stop offset=".6" stop-color="${hi}" stop-opacity=".18"/><stop offset="1" stop-color="${hi}" stop-opacity="0"/></radialGradient>
+    <linearGradient id="w${id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="${hi}" stop-opacity=".34"/><stop offset="1" stop-color="${hi}" stop-opacity=".07"/></linearGradient>
+    <linearGradient id="f${id}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#0a0812" stop-opacity="0"/><stop offset="1" stop-color="#0a0812" stop-opacity=".85"/></linearGradient>
+  </defs>
+  <rect width="100" height="100" fill="url(#bg${id})"/>
+  <circle cx="50" cy="44" r="36" fill="url(#a${id})"/>
+  <g opacity=".5" stroke="${hi}" stroke-width=".35" fill="none">
+    <circle cx="50" cy="44" r="30" stroke-dasharray="2 5"/><circle cx="50" cy="44" r="24" stroke-dasharray="1 7"/>
+  </g>`;
+  const body = card.type==="monster" ? (CRE[card.fam]||CRE.beast)(id,hi,glow)
+             : card.type==="spell" ? spellArt(card,id,hi,glow) : trapArt(card,id,hi,glow);
+  return `<svg viewBox="0 0 100 100" preserveAspectRatio="xMidYMid slice">${defs}${body}
+    <rect y="72" width="100" height="28" fill="url(#f${id})"/>
+    <ellipse cx="50" cy="86" rx="30" ry="5" fill="${hi}" opacity=".10"/></svg>`;
+}
+
+const CRE = {
+  dragon(id,hi,glow){
+    const w=`url(#b${id})`;
+    return `
+    <g fill="url(#w${id})" stroke="${hi}" stroke-width=".7" stroke-opacity=".7">
+      <path d="M45 60 C33 47 19 40 6 44 C14 53 18 63 20 74 C30 65 38 61 45 60Z"/>
+      <path d="M55 60 C67 47 81 40 94 44 C86 53 82 63 80 74 C70 65 62 61 55 60Z"/>
+    </g>
+    <g stroke="${hi}" stroke-width=".7" fill="none" opacity=".45">
+      <path d="M42 58 C32 50 22 46 12 46"/><path d="M41 63 C32 58 24 56 18 56"/>
+      <path d="M58 58 C68 50 78 46 88 46"/><path d="M59 63 C68 58 76 56 82 56"/>
+    </g>
+    <path d="M50 62 C44 62 40 64 36 68 C28 73 22 82 20 92 L42 92 C42 80 45 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M50 62 C56 62 60 64 64 68 C72 73 78 82 80 92 L58 92 C58 80 55 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M42 66 L42 56 L58 56 L58 66Z" fill="${w}"/>
+    <path d="M50 17 C63 17 71 27 71 39 C71 47 66 53 60 56 L58 66 L42 66 L40 56 C34 53 29 47 29 39 C29 27 37 17 50 17Z"
+      fill="${w}" stroke="${hi}" stroke-width="1"/>
+    <path d="M40 22 C45 19 55 19 60 22" stroke="${glow}" stroke-width="1.6" fill="none" opacity=".22"/>
+    <path d="M35 23 C28 16 24 9 25 3 C31 7 37 13 41 19Z" fill="${MIX(hi,'#000',.4)}" stroke="${hi}" stroke-width=".7"/>
+    <path d="M65 23 C72 16 76 9 75 3 C69 7 63 13 59 19Z" fill="${MIX(hi,'#000',.4)}" stroke="${hi}" stroke-width=".7"/>
+    <path d="M36 33 C39 31 44 31 47 34 C44 37 39 37 36 35Z" fill="${MIX(hi,'#000',.45)}"/>
+    <path d="M64 33 C61 31 56 31 53 34 C56 37 61 37 64 35Z" fill="${MIX(hi,'#000',.45)}"/>
+    <path d="M37.5 33.6 C40 32.4 43 32.4 45.4 34 C43 35.4 40 35.4 37.5 34.4Z" fill="${glow}"/>
+    <path d="M62.5 33.6 C60 32.4 57 32.4 54.6 34 C57 35.4 60 35.4 62.5 34.4Z" fill="${glow}"/>
+    <path d="M43 50 C46 53 54 53 57 50 C54 57 46 57 43 50Z" fill="${MIX(hi,'#000',.72)}"/>
+    <path d="M45.4 50.6 l1.5 3.4 1.5 -3.4 M51.6 50.6 l1.5 3.4 1.5 -3.4" fill="${glow}"/>
+    <circle cx="45" cy="48" r=".9" fill="${hi}"/><circle cx="55" cy="48" r=".9" fill="${hi}"/>
+    <path d="M30 44 l-7 2.5 6 2.5z M70 44 l7 2.5 -6 2.5z" fill="${hi}" opacity=".75"/>
+    <path d="M24 88 C26 78 32 72 38 70" stroke="${glow}" stroke-width=".8" fill="none" opacity=".35"/>
+    <path d="M76 88 C74 78 68 72 62 70" stroke="${glow}" stroke-width=".8" fill="none" opacity=".35"/>`;
+  },
+
+  fiend(id,hi,glow){
+    const w=`url(#b${id})`;
+    return `
+    <g fill="url(#w${id})" stroke="${hi}" stroke-width=".7" stroke-opacity=".7">
+      <path d="M44 62 C33 52 21 48 9 52 C17 59 21 67 24 76 C32 68 38 64 44 62Z"/>
+      <path d="M56 62 C67 52 79 48 91 52 C83 59 79 67 76 76 C68 68 62 64 56 62Z"/>
+    </g>
+    <path d="M50 62 C44 62 40 64 36 68 C28 73 22 82 20 92 L42 92 C42 80 45 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M50 62 C56 62 60 64 64 68 C72 73 78 82 80 92 L58 92 C58 80 55 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M50 18 C61 18 68 26 69 36 L66 45 C64 53 58 59 50 59 C42 59 36 53 34 45 L31 36 C32 26 39 18 50 18Z"
+      fill="${w}" stroke="${hi}" stroke-width="1"/>
+    <path d="M35 24 L26 4 L43 17Z" fill="${MIX(hi,'#000',.35)}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M65 24 L74 4 L57 17Z" fill="${MIX(hi,'#000',.35)}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M33 30 C38 34 44 34 47 30" stroke="${hi}" stroke-width="1.6" fill="none" opacity=".7"/>
+    <path d="M67 30 C62 34 56 34 53 30" stroke="${hi}" stroke-width="1.6" fill="none" opacity=".7"/>
+    <path d="M36 37 l9 2 -8.5 4z" fill="${glow}"/>
+    <path d="M64 37 l-9 2 8.5 4z" fill="${glow}"/>
+    <path d="M38 48 C43 54 57 54 62 48 C57 57 43 57 38 48Z" fill="${MIX(hi,'#000',.75)}"/>
+    <path d="M41 50 l1.8 4 1.8 -3.6 M48 51 l1.6 4.2 1.6 -3.8 M55 50 l1.8 3.6 1.8 -3.6"
+      fill="${glow}" opacity=".95"/>
+    <path d="M28 47 l-6 4 6 1z M72 47 l6 4 -6 1z" fill="${hi}" opacity=".7"/>
+    <path d="M50 59 L50 68" stroke="${hi}" stroke-width="1" opacity=".6"/>`;
+  },
+
+  warrior(id,hi,glow){
+    const w=`url(#b${id})`;
+    return `
+    <path d="M73 10 L78 12 L62 66 L57 64Z" fill="${MIX(hi,'#fff',.3)}" stroke="${hi}" stroke-width=".6"/>
+    <path d="M68 44 L84 48 L83 53 L67 49Z" fill="${hi}" opacity=".9"/>
+    <path d="M50 62 C44 62 40 64 36 68 C28 73 22 82 20 92 L42 92 C42 80 45 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M50 62 C56 62 60 64 64 68 C72 73 78 82 80 92 L58 92 C58 80 55 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M22 76 C26 68 34 64 40 63 L40 84 L20 86Z" fill="${MIX(hi,'#000',.45)}" stroke="${hi}" stroke-width=".7"/>
+    <path d="M78 76 C74 68 66 64 60 63 L60 84 L80 86Z" fill="${MIX(hi,'#000',.45)}" stroke="${hi}" stroke-width=".7"/>
+    <path d="M50 15 C62 15 69 24 69 36 C69 47 62 56 50 56 C38 56 31 47 31 36 C31 24 38 15 50 15Z"
+      fill="${w}" stroke="${hi}" stroke-width="1"/>
+    <path d="M50 15 C44 15 40 18 37 22 L37 15 C41 10 46 8 50 8 C54 8 59 10 63 15 L63 22 C60 18 56 15 50 15Z" fill="${hi}" opacity=".85"/>
+    <rect x="35" y="34" width="30" height="5.4" rx="2.4" fill="${glow}"/>
+    <rect x="35" y="34" width="30" height="5.4" rx="2.4" fill="none" stroke="${MIX(hi,'#000',.3)}" stroke-width=".6"/>
+    <path d="M47 40 L53 40 L52 56 L48 56Z" fill="${MIX(hi,'#000',.35)}" stroke="${hi}" stroke-width=".5"/>
+    <path d="M50 45 L50 52" stroke="${hi}" stroke-width=".8" opacity=".7"/>
+    <path d="M35 44 l-6 -1 6 4z M65 44 l6 -1 -6 4z" fill="${hi}" opacity=".6"/>
+    <path d="M28 66 L40 62 M72 66 L60 62" stroke="${glow}" stroke-width="1" opacity=".5"/>`;
+  },
+
+  spellcaster(id,hi,glow){
+    const w=`url(#b${id})`;
+    return `
+    <path d="M78 22 L80 22 L80 88 L78 88Z" fill="${MIX(hi,'#000',.35)}"/>
+    <circle cx="79" cy="17" r="6.6" fill="none" stroke="${glow}" stroke-width="1.3" opacity=".9"/>
+    <circle cx="79" cy="17" r="3" fill="${glow}"/>
+    <path d="M50 62 C44 62 40 64 36 68 C28 73 22 82 20 92 L42 92 C42 80 45 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M50 62 C56 62 60 64 64 68 C72 73 78 82 80 92 L58 92 C58 80 55 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M50 12 C66 12 74 28 74 46 C74 60 64 68 50 68 C36 68 26 60 26 46 C26 28 34 12 50 12Z"
+      fill="${w}" stroke="${hi}" stroke-width="1"/>
+    <path d="M50 12 C40 12 33 20 30 30 C36 24 43 21 50 21 C57 21 64 24 70 30 C67 20 60 12 50 12Z"
+      fill="${MIX(hi,'#000',.35)}"/>
+    <ellipse cx="50" cy="42" rx="14" ry="15" fill="${MIX(hi,'#000',.62)}"/>
+    <circle cx="44" cy="40" r="2" fill="${glow}"/><circle cx="56" cy="40" r="2" fill="${glow}"/>
+    <circle cx="44" cy="40" r="3.6" fill="${glow}" opacity=".22"/><circle cx="56" cy="40" r="3.6" fill="${glow}" opacity=".22"/>
+    <path d="M50 50 l-3 6 3 5 3 -5z" fill="${hi}" opacity=".75"/>
+    <path d="M26 48 C20 56 18 68 20 82" stroke="${hi}" stroke-width="1" fill="none" opacity=".5"/>
+    <path d="M74 48 C80 56 82 68 80 82" stroke="${hi}" stroke-width="1" fill="none" opacity=".5"/>
+    <path d="M34 22 l-2 -8 6 5z M66 22 l2 -8 -6 5z" fill="${glow}" opacity=".5"/>`;
+  },
+
+  beast(id,hi,glow){
+    const w=`url(#b${id})`;
+    return `
+    <g fill="${MIX(hi,'#000',.45)}" stroke="${hi}" stroke-width=".7">
+      <path d="M30 34 L22 8 L40 24Z"/><path d="M70 34 L78 8 L60 24Z"/>
+    </g>
+    <path d="M50 62 C44 62 40 64 36 68 C28 73 22 82 20 92 L42 92 C42 80 45 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M50 62 C56 62 60 64 64 68 C72 73 78 82 80 92 L58 92 C58 80 55 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <g fill="${MIX(hi,'#000',.3)}" stroke="${hi}" stroke-width=".6">
+      <path d="M24 62 L14 54 L26 54Z"/><path d="M76 62 L86 54 L74 54Z"/>
+      <path d="M28 52 L16 46 L28 44Z"/><path d="M72 52 L84 46 L72 44Z"/>
+    </g>
+    <path d="M50 22 C62 22 69 30 69 40 C69 48 64 54 58 57 L56 66 L44 66 L42 57 C36 54 31 48 31 40 C31 30 38 22 50 22Z"
+      fill="${w}" stroke="${hi}" stroke-width="1"/>
+    <ellipse cx="50" cy="52" rx="10" ry="7.6" fill="${MIX(hi,'#000',.4)}"/>
+    <path d="M46 49 L54 49 L50 55Z" fill="${glow}" opacity=".9"/>
+    <path d="M44 58 l2 4 2 -4 M52 58 l2 4 2 -4" fill="${glow}"/>
+    <path d="M36 36 l8 3 -7.5 3z" fill="${glow}"/>
+    <path d="M64 36 l-8 3 7.5 3z" fill="${glow}"/>
+    <path d="M33 30 C38 33 44 34 47 31" stroke="${hi}" stroke-width="1.3" fill="none" opacity=".6"/>
+    <path d="M67 30 C62 33 56 34 53 31" stroke="${hi}" stroke-width="1.3" fill="none" opacity=".6"/>`;
+  },
+
+  machine(id,hi,glow){
+    const w=`url(#b${id})`;
+    return `
+    <path d="M50 62 C44 62 40 64 36 68 C28 73 22 82 20 92 L42 92 C42 80 45 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M50 62 C56 62 60 64 64 68 C72 73 78 82 80 92 L58 92 C58 80 55 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <rect x="24" y="62" width="14" height="22" rx="3" fill="${MIX(hi,'#000',.45)}" stroke="${hi}" stroke-width=".8"/>
+    <rect x="62" y="62" width="14" height="22" rx="3" fill="${MIX(hi,'#000',.45)}" stroke="${hi}" stroke-width=".8"/>
+    <rect x="31" y="18" width="38" height="44" rx="7" fill="${w}" stroke="${hi}" stroke-width="1"/>
+    <rect x="35" y="30" width="30" height="9" rx="4" fill="${glow}"/>
+    <rect x="35" y="30" width="30" height="9" rx="4" fill="none" stroke="${MIX(hi,'#000',.4)}" stroke-width=".7"/>
+    <circle cx="50" cy="34.5" r="3" fill="${MIX(hi,'#000',.7)}"/>
+    <circle cx="50" cy="34.5" r="1.2" fill="${glow}"/>
+    <path d="M40 46 h20 M40 51 h20" stroke="${hi}" stroke-width="1.4" opacity=".55"/>
+    <path d="M50 18 L50 8" stroke="${hi}" stroke-width="1.8"/>
+    <circle cx="50" cy="6.5" r="2.6" fill="${glow}"/>
+    <rect x="22" y="26" width="8" height="16" rx="2" fill="${MIX(hi,'#000',.4)}" stroke="${hi}" stroke-width=".7"/>
+    <rect x="70" y="26" width="8" height="16" rx="2" fill="${MIX(hi,'#000',.4)}" stroke="${hi}" stroke-width=".7"/>
+    <path d="M27 30 h4 M69 30 h4 M27 36 h4 M69 36 h4" stroke="${glow}" stroke-width="1" opacity=".7"/>
+    <path d="M36 62 h28" stroke="${hi}" stroke-width="1.2" opacity=".5"/>`;
+  },
+
+  rock(id,hi,glow){
+    const w=`url(#b${id})`;
+    return `
+    <path d="M50 14 L67 22 L74 40 L68 60 L50 68 L32 60 L26 40 L33 22Z" fill="${w}" stroke="${hi}" stroke-width="1"/>
+    <path d="M50 14 L50 68" stroke="${MIX(hi,'#000',.35)}" stroke-width=".8" opacity=".6"/>
+    <path d="M33 22 L42 34 L36 44 L26 40Z" fill="${MIX(hi,'#000',.3)}" opacity=".85"/>
+    <path d="M67 22 L58 34 L64 44 L74 40Z" fill="${MIX(hi,'#000',.25)}" opacity=".85"/>
+    <path d="M42 34 L50 42 L58 34 L58 52 L50 58 L42 52Z" fill="${MIX(hi,'#000',.45)}" opacity=".55"/>
+    <rect x="37" y="35" width="8" height="4" rx="1.6" fill="${glow}"/>
+    <rect x="55" y="35" width="8" height="4" rx="1.6" fill="${glow}"/>
+    <path d="M42 48 l4 3 4 -3 M50 48 l4 3 4 -3" stroke="${glow}" stroke-width="1.2" fill="none" opacity=".7"/>
+    <path d="M26 40 L18 36 M74 40 L82 36 M32 60 L26 68 M68 60 L74 68" stroke="${hi}" stroke-width="1" opacity=".45"/>
+    <path d="M20 92 C22 80 32 72 50 72 C68 72 78 80 80 92Z" fill="${MIX(hi,'#000',.5)}" opacity=".6"/>`;
+  },
+
+  aqua(id,hi,glow){
+    const w=`url(#b${id})`;
+    return `
+    <path d="M18 84 q12 -9 24 0 t24 0 t20 0" fill="none" stroke="${hi}" stroke-width="1.8" opacity=".5"/>
+    <path d="M50 14 C60 22 64 34 61 48 L58 64 L42 64 L39 48 C36 34 40 22 50 14Z" fill="${w}" stroke="${hi}" stroke-width="1"/>
+    <path d="M39 40 C30 44 26 54 28 66 C36 60 40 50 41 42Z" fill="${MIX(hi,'#000',.3)}" stroke="${hi}" stroke-width=".7"/>
+    <path d="M61 40 C70 44 74 54 72 66 C64 60 60 50 59 42Z" fill="${MIX(hi,'#000',.3)}" stroke="${hi}" stroke-width=".7"/>
+    <path d="M50 24 C46 34 46 46 50 56" stroke="${glow}" stroke-width="1.2" fill="none" opacity=".6"/>
+    <circle cx="45" cy="34" r="1.8" fill="${glow}"/><circle cx="55" cy="34" r="1.8" fill="${glow}"/>
+    <path d="M45 44 C47 47 53 47 55 44 C53 50 47 50 45 44Z" fill="${MIX(hi,'#000',.6)}"/>
+    <path d="M47 45.5 l1.2 2.6 1.2 -2.6 M51 45.5 l1.2 2.6 1.2 -2.6" fill="${glow}" opacity=".9"/>
+    <path d="M42 52 l3 4 M58 52 l-3 4" stroke="${glow}" stroke-width="1" opacity=".7"/>
+    <path d="M50 14 l-3 -7 6 0z" fill="${hi}" opacity=".8"/>
+    <circle cx="32" cy="30" r="1.6" fill="${glow}" opacity=".5"/>
+    <circle cx="68" cy="36" r="1.3" fill="${glow}" opacity=".5"/>`;
+  },
+
+  avian(id,hi,glow){
+    const w=`url(#b${id})`;
+    return `
+    <g fill="url(#w${id})" stroke="${hi}" stroke-width=".7" stroke-opacity=".7">
+      <path d="M44 56 C32 44 18 40 6 46 C15 53 19 62 21 72 C30 63 38 58 44 56Z"/>
+      <path d="M56 56 C68 44 82 40 94 46 C85 53 81 62 79 72 C70 63 62 58 56 56Z"/>
+    </g>
+    <g stroke="${hi}" stroke-width=".7" fill="none" opacity=".4">
+      <path d="M41 55 C31 49 21 47 11 49"/><path d="M58 55 C68 49 78 47 88 49"/>
+    </g>
+    <path d="M50 62 C44 62 40 64 36 68 C28 73 22 82 20 92 L42 92 C42 80 45 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M50 62 C56 62 60 64 64 68 C72 73 78 82 80 92 L58 92 C58 80 55 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M50 16 C60 16 67 25 67 36 C67 48 60 58 50 58 C40 58 33 48 33 36 C33 25 40 16 50 16Z"
+      fill="${w}" stroke="${hi}" stroke-width="1"/>
+    <path d="M50 58 L62 46 L58 62Z" fill="${MIX(hi,'#fff',.2)}" stroke="${hi}" stroke-width=".7"/>
+    <path d="M50 56 L44 50 L46 60Z" fill="${MIX(hi,'#000',.25)}"/>
+    <path d="M50 16 C47 10 45 6 42 2 C46 4 50 8 52 14Z" fill="${hi}" opacity=".85"/>
+    <path d="M50 16 C53 10 56 6 59 2 C55 4 51 8 49 14Z" fill="${hi}" opacity=".7"/>
+    <circle cx="43" cy="34" r="3" fill="${MIX(hi,'#000',.55)}"/>
+    <circle cx="43" cy="34" r="1.5" fill="${glow}"/>
+    <circle cx="57" cy="34" r="3" fill="${MIX(hi,'#000',.55)}"/>
+    <circle cx="57" cy="34" r="1.5" fill="${glow}"/>
+    <path d="M38 42 l6 3 -6 2z" fill="${hi}" opacity=".6"/>
+    <path d="M62 42 l-6 3 6 2z" fill="${hi}" opacity=".6"/>`;
+  },
+
+  plant(id,hi,glow){
+    const w=`url(#b${id})`;
+    return `
+    <path d="M50 92 L50 56" stroke="${MIX(hi,'#000',.25)}" stroke-width="5" stroke-linecap="round"/>
+    <g fill="${w}" stroke="${hi}" stroke-width=".7">
+      <path d="M50 56 C38 52 30 42 30 30 C42 32 50 42 50 56Z"/>
+      <path d="M50 50 C62 46 70 36 70 24 C58 26 50 36 50 50Z"/>
+      <path d="M50 66 C40 64 34 56 34 46 C44 48 50 56 50 66Z" opacity=".85"/>
+    </g>
+    <path d="M50 22 C60 22 66 30 66 40 C66 50 60 58 50 58 C40 58 34 50 34 40 C34 30 40 22 50 22Z"
+      fill="${MIX(hi,'#000',.45)}" stroke="${hi}" stroke-width="1"/>
+    <path d="M50 22 L44 10 L50 14 L56 10Z" fill="${hi}" opacity=".8"/>
+    <circle cx="44" cy="37" r="2.2" fill="${glow}"/><circle cx="56" cy="37" r="2.2" fill="${glow}"/>
+    <path d="M43 47 l3 4 4 -4 4 4 3 -4" stroke="${glow}" stroke-width="1.3" fill="none" opacity=".85"/>
+    <path d="M36 32 C41 35 45 36 48 34" stroke="${hi}" stroke-width="1.2" fill="none" opacity=".6"/>
+    <path d="M64 32 C59 35 55 36 52 34" stroke="${hi}" stroke-width="1.2" fill="none" opacity=".6"/>
+    <circle cx="24" cy="26" r="2" fill="${glow}" opacity=".5"/>
+    <circle cx="74" cy="32" r="1.6" fill="${glow}" opacity=".45"/>
+    <path d="M32 84 q18 -7 36 0" fill="none" stroke="${MIX(hi,'#000',.2)}" stroke-width="2.6" opacity=".8"/>`;
+  },
+
+  fairy(id,hi,glow){
+    const w=`url(#b${id})`;
+    return `
+    <g fill="url(#w${id})" stroke="${hi}" stroke-width=".7" stroke-opacity=".7">
+      <path d="M44 52 C30 42 16 40 6 48 C16 50 22 58 26 68 C33 60 39 55 44 52Z"/>
+      <path d="M56 52 C70 42 84 40 94 48 C84 50 78 58 74 68 C67 60 61 55 56 52Z"/>
+    </g>
+    <g stroke="${hi}" stroke-width=".6" fill="none" opacity=".45">
+      <path d="M40 51 C30 46 20 46 12 50"/><path d="M60 51 C70 46 80 46 88 50"/>
+    </g>
+    <path d="M50 62 C44 62 40 64 36 68 C28 73 22 82 20 92 L42 92 C42 80 45 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M50 62 C56 62 60 64 64 68 C72 73 78 82 80 92 L58 92 C58 80 55 70 50 66Z" fill="${w}" stroke="${hi}" stroke-width=".8"/>
+    <path d="M50 20 C58 20 63 27 63 36 C63 46 58 56 50 60 C42 56 37 46 37 36 C37 27 42 20 50 20Z"
+      fill="${MIX(hi,'#fff',.1)}" stroke="${hi}" stroke-width="1"/>
+    <ellipse cx="50" cy="14" rx="11" ry="2.6" fill="none" stroke="${glow}" stroke-width="1.6" opacity=".9"/>
+    <path d="M43 34 q3 3 6 0" stroke="${MIX(hi,'#000',.55)}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M57 34 q-3 3 -6 0" stroke="${MIX(hi,'#000',.55)}" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+    <path d="M47 46 q3 2 6 0" stroke="${MIX(hi,'#000',.4)}" stroke-width="1" fill="none" opacity=".7"/>
+    <path d="M50 60 C44 68 44 76 50 82 C56 76 56 68 50 60Z" fill="${glow}" opacity=".18"/>
+    <circle cx="50" cy="36" r="13" fill="${glow}" opacity=".07"/>
+    <circle cx="28" cy="28" r="1.6" fill="${glow}" opacity=".6"/>
+    <circle cx="72" cy="32" r="1.3" fill="${glow}" opacity=".55"/>`;
+  },
+};
+
+/* ---- رسم التعاليم ---- */
+function spellArt(card,id,hi,glow){
+  const glyphs = {
+    draw:  `<path d="M40 40 h20 v20 h-20z" fill="none" stroke="${glow}" stroke-width="2"/><path d="M46 50 h8 M50 46 v8" stroke="${glow}" stroke-width="2"/>`,
+    heal:  `<path d="M50 34 C40 46 40 58 50 66 C60 58 60 46 50 34Z" fill="${glow}" opacity=".85"/><path d="M50 42 v16" stroke="#0a0812" stroke-width="2"/>`,
+    destroyLow:`<path d="M50 28 L60 44 L54 44 L62 68 L38 48 L46 48 L40 28Z" fill="${glow}" opacity=".9"/>`,
+    wipe:  `<circle cx="50" cy="48" r="18" fill="none" stroke="${glow}" stroke-width="2.4"/><path d="M38 48 q12 -14 24 0 q-12 14 -24 0z" fill="${glow}" opacity=".7"/>`,
+    pump:  `<path d="M50 70 L50 34 M50 34 l-10 10 M50 34 l10 10" stroke="${glow}" stroke-width="3" stroke-linecap="round" fill="none"/><circle cx="50" cy="74" r="4" fill="${glow}"/>`,
+    revive: `<path d="M34 62 a18 18 0 1 1 32 0" fill="none" stroke="${glow}" stroke-width="2.6"/><path d="M50 40 v22 M50 40 l-6 7 M50 40 l6 7" stroke="${glow}" stroke-width="2.6" fill="none" stroke-linecap="round"/>`,
+    equipAtk:`<path d="M50 26 l4 8 9 1 -6 7 1 9 -8 -4 -8 4 1 -9 -6 -7 9 -1z" fill="${glow}" opacity=".9"/><path d="M30 70 l40 -18" stroke="${hi}" stroke-width="2.4" opacity=".7"/>`,
+    equipDef:`<path d="M50 28 l16 6 v14 c0 12 -8 18 -16 22 c-8 -4 -16 -10 -16 -22 v-14z" fill="none" stroke="${glow}" stroke-width="2.4"/><path d="M50 38 v22 M42 48 h16" stroke="${glow}" stroke-width="2"/>`,
+    fieldAtk:`<path d="M26 66 q12 -14 24 -4 q12 10 24 -4" fill="none" stroke="${glow}" stroke-width="2.6"/><path d="M30 44 l6 8 M44 36 l4 9 M58 38 l2 9 M70 44 l-2 8" stroke="${hi}" stroke-width="2" stroke-linecap="round"/>`,
+    destroyDef:`<path d="M50 30 l18 8 v10 c0 12 -9 18 -18 22 c-9 -4 -18 -10 -18 -22 v-10z" fill="none" stroke="${glow}" stroke-width="2.2"/><path d="M38 34 l24 28" stroke="${hi}" stroke-width="3"/>`,
+    tributeDestroy:`<circle cx="50" cy="46" r="14" fill="none" stroke="${glow}" stroke-width="2.2"/><path d="M50 32 v28 M36 46 h28" stroke="${glow}" stroke-width="1.6" opacity=".7"/><path d="M50 62 l-6 8 M50 62 l6 8" stroke="${hi}" stroke-width="2.4" stroke-linecap="round"/>`,
+    drawHeal:`<path d="M34 42 h14 v18 h-14z" fill="none" stroke="${glow}" stroke-width="2"/><path d="M54 46 C46 56 46 64 54 70 C62 64 62 56 54 46Z" fill="${glow}" opacity=".8"/>`,
+  };
+  const g = glyphs[card.eff] || glyphs.draw;
+  return `<circle cx="50" cy="48" r="27" fill="none" stroke="${hi}" stroke-width=".8" stroke-dasharray="3 4" opacity=".7"/>
+    <circle cx="50" cy="48" r="22" fill="${MIX(hi,'#000',.6)}" opacity=".35"/>
+    ${g}
+    <path d="M50 14 l2.4 4.6 4.6 2.4 -4.6 2.4 -2.4 4.6 -2.4 -4.6 -4.6 -2.4 4.6 -2.4z" fill="${glow}" opacity=".8"/>`;
+}
+
+/* ---- رسم الفخاخ ---- */
+function trapArt(card,id,hi,glow){
+  return `<g stroke="${glow}" fill="none" stroke-width="2.2" stroke-linecap="round">
+    <path d="M24 66 q26 -26 52 0"/>
+    <path d="M30 62 l-6 -10 M38 54 l-3 -11 M46 50 l-1 -12 M54 50 l1 -12 M62 54 l3 -11 M70 62 l6 -10"/>
+  </g>
+  <circle cx="50" cy="66" r="9" fill="${MIX(hi,'#000',.4)}" stroke="${glow}" stroke-width="1.6"/>
+  <circle cx="50" cy="66" r="3.4" fill="${glow}" opacity=".9"/>
+  <path d="M34 76 q16 8 32 0" stroke="${hi}" stroke-width="1.6" fill="none" opacity=".7"/>
+  <path d="M26 30 l3 6 6 1 -4.5 4 1 6 -5.5 -3 -5.5 3 1 -6 -4.5 -4 6 -1z" fill="${glow}" opacity=".35"/>
+  <path d="M74 34 l2 4 4 .7 -3 2.8 .7 4 -3.7 -2 -3.7 2 .7 -4 -3 -2.8 4 -.7z" fill="${glow}" opacity=".3"/>`;
+}
+/* ================= محرك اللعبة ================= */
+let UID = 0;
+const uid = ()=> "u"+(++UID);
+const rnd = n=> Math.floor(Math.random()*n);
+function shuffle(a){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+const H = { /* hooks يملأها الـUI */
+  render(){}, log(){}, hint(){}, floatLP(){}, sfx(){},
+  askChoice: async()=>null, askTarget: async()=>null,
+  sleep: ms=> new Promise(r=>setTimeout(r,ms)),
+};
+
+const GS = { st:null, mode:"ai", diff:"normal", busy:false, paused:false, speed:1 };
+
+function mkPlayer(name, deckList, isAI){
+  const deck = shuffle(deckList.map(id=>{
+    const c = ALL[id]; return Object.assign({}, c, {uid:uid()});
+  }));
+  return { name, isAI, lp:8000, deck, hand:[], gy:[],
+    monsters:[null,null,null,null,null], spells:[null,null,null,null,null], field:null,
+    normalUsed:false, deckOut:false };
+}
+
+function newState(deckA, deckB, mode, diff){
+  GS.mode = mode; GS.diff = diff||"normal";
+  const st = { turn:1, active:0, phase:"main", over:false, winner:null,
+    players:[ mkPlayer("أنت", deckA, false), mkPlayer(mode==="2p"?"اللاعب الثاني":"الخصم", deckB, mode!=="2p") ],
+    log:[], firstDrawDone:false };
+  GS.st = st;
+  st.players.forEach(p=>{ for(let i=0;i<5;i++) p.hand.push(p.deck.shift()); });
+  return st;
+}
+
+const P = i => GS.st.players[i];
+const ME = ()=> GS.st.players[GS.st.active];
+const FOE = ()=> GS.st.players[1-GS.st.active];
+const st = ()=> GS.st;
+
+/* ---------- قيم الوحوش ---------- */
+function equipBonus(pl, m){
+  let a=0,d=0;
+  pl.spells.forEach(s=>{
+    if(s && !s.faceDown && s.equipTarget===m.card.uid){
+      if(s.card.eff==="equipAtk") a+=s.card.val;
+      if(s.card.eff==="equipDef") d+=s.card.val;
+    }
+  });
+  return {a,d};
+}
+function atkOf(pl, m){
+  if(!m) return 0;
+  let v = m.card.atk + (m.atkBoost||0) + (m.tempAtk||0) + equipBonus(pl,m).a;
+  if(pl.field && pl.field.card.eff==="fieldAtk" && !pl.field.faceDown) v += pl.field.card.val;
+  return Math.max(0,v);
+}
+function defOf(pl, m){
+  if(!m) return 0;
+  let v = m.card.def + (m.defBoost||0) + (m.tempDef||0) + equipBonus(pl,m).d;
+  return Math.max(0,v);
+}
+function monsterCount(pl){ return pl.monsters.filter(Boolean).length; }
+function freeZone(pl){ return pl.monsters.findIndex(z=>!z); }
+function freeSpell(pl){ return pl.spells.findIndex(z=>!z); }
+function hasFieldSpell(pl){ return !!(pl.field && pl.field.card.eff==="fieldAtk"); }
+
+/* ---------- سجل ---------- */
+function log(msg, cls){
+  GS.st.log.push({msg,cls});
+  if(GS.st.log.length>40) GS.st.log.shift();
+  H.log(msg, cls);
+}
+
+/* ---------- بدء الدور ---------- */
+async function beginTurn(){
+  const s = st();
+  s.phase = "draw";
+  const pl = ME();
+  pl.normalUsed = false;
+  pl.monsters.forEach(m=>{ if(m){ m.attacked=false; m.changed=false; } });
+  H.render(); H.hint(`دور ${pl.name} — مرحلة السحب`);
+  log(`── دور ${s.turn}: ${pl.name} ──`, "hl");
+  await H.sleep(260);
+
+  // مرحلة السحب: اللاعب الأول لا يسحب في دوره الأول
+  const isFirstTurn = (s.turn===1);
+  if(!isFirstTurn){
+    await drawCard(pl, 1);
+    if(s.over) return;
+  } else {
+    log("الدور الأول: لا سحب.", null);
+  }
+  s.phase = "main";
+  H.render();
+  if(pl.isAI) aiTurn(); else H.hint("دورك: استدعِ، فعّل، أو اضرب.");
+}
+
+async function drawCard(pl, n){
+  for(let i=0;i<n;i++){
+    if(pl.deck.length===0){ await endGame(1-st().active, "نفدت مجموعة الخصم"); return; }
+    const c = pl.deck.shift();
+    pl.hand.push(c);
+    log(`${pl.name} سحب: ${c.n}`, null);
+    H.sfx("draw");
+  }
+  H.render();
+}
+
+/* ---------- الاستدعاء ---------- */
+function canNormalSummon(pl){ return !pl.normalUsed && freeZone(pl)>=0; }
+
+function tributeCandidates(pl){
+  return pl.monsters.map((m,i)=>({m,i})).filter(x=>x.m);
+}
+
+async function summonMonster(pl, handIdx, zoneIdx, tributes){
+  const s = st();
+  const card = pl.hand[handIdx];
+  if(!card || card.type!=="monster") return false;
+  const need = tributesNeeded(card.lvl);
+  if(pl.normalUsed) { H.hint("استخدمت استدعاءك الطبيعي هذا الدور."); return false; }
+  if(need>0){
+    if(!tributes || tributes.length<need){ H.hint(`هذا الوحش مستوى ${card.lvl} ويحتاج ${need} تضحية.`); return false; }
+    for(const ti of tributes){
+      const m = pl.monsters[ti];
+      if(!m) return false;
+      await sendToGY(pl, ti, m.card, "تضحية");
+    }
+  }
+  pl.hand.splice(handIdx,1);
+  pl.monsters[zoneIdx] = { card, pos:"atk", faceDown:false, attacked:false, changed:false,
+    summonedTurn:s.turn, atkBoost:0, defBoost:0, tempAtk:0, tempDef:0 };
+  pl.normalUsed = true;
+  log(`${pl.name} استدعى ${card.n}${need?` (${need} تضحية)`:""}`, "hl");
+  H.sfx("summon");
+  H.render();
+  await afterSummon(pl, zoneIdx);
+  return true;
+}
+
+async function setMonster(pl, handIdx, zoneIdx, tributes){
+  const card = pl.hand[handIdx];
+  if(!card || card.type!=="monster") return false;
+  const need = tributesNeeded(card.lvl);
+  if(pl.normalUsed) { H.hint("استخدمت استدعاءك الطبيعي هذا الدور."); return false; }
+  if(need>0){
+    if(!tributes || tributes.length<need){ H.hint(`هذا الوحش مستوى ${card.lvl} ويحتاج ${need} تضحية.`); return false; }
+    for(const ti of tributes){
+      const m = pl.monsters[ti];
+      if(!m) return false;
+      await sendToGY(pl, ti, m.card, "تضحية");
+    }
+  }
+  pl.hand.splice(handIdx,1);
+  pl.monsters[zoneIdx] = { card, pos:"def", faceDown:true, attacked:false, changed:true,
+    summonedTurn:st().turn, atkBoost:0, defBoost:0, tempAtk:0, tempDef:0 };
+  pl.normalUsed = true;
+  log(`${pl.name} وضع وحشاً في وضع الدفاع مقلوباً${need?` (${need} تضحية)`:""}`, "hl");
+  H.sfx("set");
+  H.render();
+  return true;
+}
+
+async function afterSummon(pl, zi){
+  const s = st();
+  const foe = s.players[1-s.players.indexOf(pl)];
+  const m = pl.monsters[zi];
+  if(m && atkOf(pl,m)>=2000){
+    const r = await trapWindow(s.players.indexOf(foe), "oppSummon", {pl, zi, atk:atkOf(pl,m)});
+    if(r.destroyed){ /* already handled */ }
+  }
+}
+
+/* ---------- الإرسال للمقبرة ---------- */
+async function sendToGY(pl, zi, card, reason){
+  // امسح التجهيزات المرتبطة
+  pl.spells.forEach((sp,si)=>{
+    if(sp && sp.equipTarget===card.uid){ pl.gy.push(sp.card); pl.spells[si]=null; }
+  });
+  pl.monsters[zi] = null;
+  pl.gy.push(card);
+  log(`${card.n} ← مقبرة ${pl.name} (${reason})`, "bad");
+  H.render();
+}
+
+/* ---------- التعاليم ---------- */
+function canActivateFromHand(pl, card){
+  if(card.type==="monster") return false;
+  if(card.type==="trap") return false; // توضع مقلوبة أولاً
+  if(card.type==="spell"){
+    if(card.eff==="fieldAtk") return true;
+    if(card.eff==="equipAtk"||card.eff==="equipDef") return pl.monsters.some(Boolean);
+    if(card.eff==="destroyLow") return anyFaceUpMonster(1600);
+    if(card.eff==="destroyDef") return anyDefMonster();
+    if(card.eff==="revive") return pl.gy.some(c=>c.type==="monster");
+    if(card.eff==="pump") return pl.monsters.some(Boolean);
+    if(card.eff==="tributeDestroy") return pl.monsters.some(Boolean) && (P(0).spells.some(Boolean)||P(1).spells.some(Boolean));
+    return true;
+  }
+  return false;
+}
+function anyFaceUpMonster(maxAtk){
+  return st().players.some((pl,pi)=> pl.monsters.some((m,zi)=> m && !m.faceDown && atkOf(pl,m)<=maxAtk));
+}
+function anyDefMonster(){
+  return st().players.some((pl,pi)=> pl.monsters.some(m=> m && (m.faceDown || m.pos==="def")));
+}
+
+async function activateSpell(pl, handIdx, zoneIdx){
+  const s = st();
+  const card = pl.hand[handIdx];
+  if(!card || card.type!=="spell") return false;
+
+  // فرصة فخ "صرخة التحذير" عند تعليم عادي
+  if(card.sub==="عادية"){
+    const foeIdx = s.players.indexOf(pl)===0?1:0;
+    const r = await trapWindow(foeIdx, "oppSpell", {card});
+    if(r.negated){
+      pl.hand.splice(handIdx,1); pl.gy.push(card);
+      log(`تعليم ${card.n} أُلغي بفخ.`, "bad");
+      H.render(); return true;
+    }
+  }
+
+  pl.hand.splice(handIdx,1);
+  log(`${pl.name} فعّل تعليم: ${card.n}`, "hl");
+  H.sfx("spell");
+
+  if(card.eff==="fieldAtk"){
+    if(pl.field){ pl.gy.push(pl.field.card); log(`تعاليم الميدان القديمة ← المقبرة`, null); }
+    pl.field = { card, faceDown:false };
+    H.render(); return true;
+  }
+  if(card.eff==="equipAtk"||card.eff==="equipDef"){
+    const t = await pickMonster(pl, "اختر وحشاً لتجهيزه", {own:true, faceUp:true});
+    if(!t){ pl.hand.unshift(card); return false; }
+    const zi = freeSpell(pl);
+    if(zi<0){ pl.hand.unshift(card); H.hint("لا توجد مساحة تعاليم/فخاخ."); return false; }
+    pl.spells[zi] = { card, faceDown:false, setTurn:s.turn, equipTarget:pl.monsters[t].card.uid };
+    H.render(); return true;
+  }
+
+  // تعاليم عادية → المقبرة بعد الحل
+  pl.gy.push(card);
+  await resolveSpell(card, pl);
+  H.render();
+  return true;
+}
+
+async function resolveSpell(card, pl){
+  const s = st();
+  switch(card.eff){
+    case "draw": await drawCard(pl, card.val); break;
+    case "heal": pl.lp += card.val; log(`${pl.name} استعاد ${card.val} نقطة حياة`, null); H.floatLP(pl, "+"+card.val, "#54c48b"); break;
+    case "drawHeal": await drawCard(pl,1); pl.lp += 400; H.floatLP(pl,"+400","#54c48b"); break;
+    case "destroyLow": {
+      const t = await pickAnyFaceUp(card.val, "اختر وحشاً مكشوفاً لتدميره");
+      if(t) await destroyMonster(t.pl, t.zi, "تعليم");
+      break;
+    }
+    case "destroyDef": {
+      const t = await pickAnyDef("اختر وحشاً في وضع الدفاع لتدميره");
+      if(t) await destroyMonster(t.pl, t.zi, "تعليم");
+      break;
+    }
+    case "pump": {
+      const t = await pickMonster(pl, "اختر وحشك الذي سيقوى", {own:true, faceUp:true});
+      if(t!==null && t!==undefined){ pl.monsters[t].tempAtk += card.val; log(`${pl.monsters[t].card.n} +${card.val} هجوم`, null); }
+      break;
+    }
+    case "revive": {
+      const cands = pl.gy.map((c,i)=>({c,i})).filter(x=>x.c.type==="monster");
+      const zi = freeZone(pl);
+      if(!cands.length || zi<0){ H.hint("لا يوجد وحش في المقبرة أو لا توجد مساحة."); break; }
+      const sorted = cands.slice().sort((a,b)=>b.c.atk-a.c.atk);
+      const pick = await chooseFor(pl, "إحياء الأثر", "اختر وحشاً من مقبرتك",
+        sorted.map(x=>({label:x.c.n, sub:`${x.c.atk}/${x.c.def} · مستوى ${x.c.lvl}`, value:x.i})), 0);
+      if(pick===null) break;
+      const c = cands.find(x=>x.i===pick); if(!c) break;
+      pl.gy.splice(c.i,1);
+      pl.monsters[zi] = { card:c.c, pos:"def", faceDown:false, attacked:true, changed:true, summonedTurn:s.turn, atkBoost:0,defBoost:0,tempAtk:0,tempDef:0 };
+      log(`${pl.name} أحيى ${c.c.n} في وضع الدفاع`, "hl");
+      break;
+    }
+    case "wipe": {
+      for(let pi=0;pi<2;pi++){
+        const p = s.players[pi];
+        for(let zi=0;zi<5;zi++){ if(p.monsters[zi]) await destroyMonster(p, zi, "عاصفة الفناء"); }
+      }
+      break;
+    }
+    case "tributeDestroy": {
+      const t = await pickMonster(pl, "اختر وحشاً لتضحي به", {own:true});
+      if(t===null||t===undefined) break;
+      const m = pl.monsters[t];
+      await sendToGY(pl, t, m.card, "تضحية");
+      const foe = s.players[1-s.players.indexOf(pl)];
+      const opts = [];
+      foe.spells.forEach((sp,si)=>{ if(sp) opts.push({label:`${sp.card.n} (تعليم/فخ)`, value:{side:"s",i:si}}); });
+      if(foe.field) opts.push({label:`${foe.field.card.n} (ميدان)`, value:{side:"f",i:0}});
+      if(!opts.length){ H.hint("لا توجد كروت عند الخصم لتدميرها."); break; }
+      const pick = await chooseFor(pl, "تعويذة التضحية", "اختر كارت الخصم الذي ستدمّره", opts, 0);
+      if(pick===null) break;
+      if(pick.side==="s"){ const sp = foe.spells[pick.i]; foe.gy.push(sp.card); foe.spells[pick.i]=null; log(`دُمّر ${sp.card.n}`, "bad"); }
+      else { foe.gy.push(foe.field.card); foe.field=null; log(`دُمّر تعاليم الميدان`, "bad"); }
+      break;
+    }
+  }
+}
+
+async function setSpellTrap(pl, handIdx, zoneIdx){
+  const card = pl.hand[handIdx];
+  if(!card || card.type==="monster") return false;
+  if(zoneIdx<0){ H.hint("لا توجد مساحة تعاليم/فخاخ."); return false; }
+  pl.hand.splice(handIdx,1);
+  pl.spells[zoneIdx] = { card, faceDown:true, setTurn:st().turn, equipTarget:null };
+  log(`${pl.name} وضع كارتاً مقلوباً`, null);
+  H.sfx("set");
+  H.render();
+  return true;
+}
+
+/* تفعيل فخ/تعليم موضوع */
+async function activateSet(pl, si){
+  const s = st();
+  const z = pl.spells[si];
+  if(!z) return false;
+  if(z.faceDown && z.card.type==="trap" && z.setTurn>=s.turn){
+    H.hint("الفخ الموضوع هذا الدور لا يُفعّل قبل الدور القادم."); return false;
+  }
+  z.faceDown = false;
+  log(`${pl.name} فعّل ${z.card.type==="trap"?"فخاً":"تعليماً"}: ${z.card.n}`, "hl");
+  H.sfx("trap");
+  if(z.card.type==="trap"){
+    const card = z.card;
+    pl.spells[si]=null; pl.gy.push(card);
+    await resolveTrapEffect(card, pl, {});
+    H.render();
+  } else {
+    // تعاليم موضوعة مقلوبة (نادرة) → تُحل كتعليم عادي
+    const card = z.card;
+    pl.spells[si]=null; pl.gy.push(card);
+    await resolveSpell(card, pl);
+  }
+  return true;
+}
+
+/* ---------- تغيير الوضع ---------- */
+function canChangePos(pl, zi){
+  const m = pl.monsters[zi];
+  if(!m || m.faceDown) return false;
+  if(m.changed) return false;
+  if(m.summonedTurn===st().turn) return false;
+  return true;
+}
+async function changePos(pl, zi){
+  const m = pl.monsters[zi];
+  if(!canChangePos(pl, zi)) return false;
+  m.pos = m.pos==="atk" ? "def" : "atk";
+  m.changed = true;
+  log(`${m.card.n} ← وضع ${m.pos==="atk"?"الهجوم":"الدفاع"}`, null);
+  H.render();
+  return true;
+}
+
+/* ---------- المعركة ---------- */
+function canAttack(pl, zi){
+  const m = pl.monsters[zi];
+  if(!m || m.faceDown || m.pos!=="atk" || m.attacked) return false;
+  return true;
+}
+function canAttackAny(pl){ return pl.monsters.some((m,zi)=>canAttack(pl,zi)); }
+
+async function declareAttack(ai, ti){
+  const s = st();
+  const atkPl = ME(), defPl = FOE();
+  const m = atkPl.monsters[ai];
+  if(!canAttack(atkPl, ai)) return false;
+  m.attacked = true;
+  const target = (ti!==null && ti!==undefined) ? defPl.monsters[ti] : null;
+  H.sfx("attack");
+  H.render();
+  await H.sleep(180);
+
+  // فخ عند إعلان الهجوم
+  const r = await trapWindow(1-s.active, "attack", {attackerPl:atkPl, attackerZi:ai});
+  if(r.negated){ log("الهجوم أُلغي بفخ.", null); H.render(); return true; }
+  if(r.destroyed || !atkPl.monsters[ai]){ log("المهاجم دُمّر قبل وصول الضربة.", "bad"); H.render(); return true; }
+
+  // إعادة التحقق من الهدف
+  const t2 = (ti!==null && ti!==undefined) ? defPl.monsters[ti] : null;
+  if(ti!==null && ti!==undefined && !t2){ log("الهدف اختفى، الهجوم ضاع.", null); H.render(); return true; }
+
+  if(!t2){
+    // هجوم مباشر
+    if(monsterCount(defPl)>0){ log("لا يمكن الهجوم مباشرة وهناك وحوش.", null); return true; }
+    const dir = await trapWindow(1-s.active, "directAttack", {});
+    if(dir.negated){ log("الهجوم المباشر أُلغي.", null); return true; }
+    const a = atkOf(atkPl, m);
+    log(`${m.card.n} يهاجم مباشرة! ${a} ضرر`, "hl");
+    await dealDamage(defPl, a, "هجوم مباشر");
+    return true;
+  }
+
+  // كشف وحش الدفاع المقلوب
+  if(t2.faceDown){ t2.faceDown = false; log(`انكشف ${t2.card.n} في وضع الدفاع`, null); H.sfx("flip"); H.render(); await H.sleep(220); }
+
+  const a = atkOf(atkPl, m);
+  if(t2.pos==="atk"){
+    const d = atkOf(defPl, t2);
+    log(`${m.card.n} (${a}) × ${t2.card.n} (${d})`, null);
+    if(a>d){ await destroyMonster(defPl, ti, "قتال"); await dealDamage(defPl, a-d, "قتال"); }
+    else if(d>a){ await destroyMonster(atkPl, ai, "قتال"); await dealDamage(atkPl, d-a, "قتال"); }
+    else { log("تعادل: الوحشان يُدَمَّران", null); await destroyMonster(defPl,ti,"تعادل"); await destroyMonster(atkPl,ai,"تعادل"); }
+  } else {
+    const d = defOf(defPl, t2);
+    log(`${m.card.n} (${a}) × دفاع ${t2.card.n} (${d})`, null);
+    if(a>d){ await destroyMonster(defPl, ti, "قتال"); log("دُمّر وحش الدفاع بلا ضرر (لا اختراق)", null); }
+    else if(d>a){ await dealDamage(atkPl, d-a, "ارتداد"); }
+    else { log("تعادل: لا شيء يحدث", null); }
+  }
+  H.render();
+  return true;
+}
+
+async function dealDamage(pl, amount, reason){
+  if(amount<=0) return;
+  // فخ تقليل الضرر
+  const foeIdx = st().players.indexOf(pl)===0?1:0;
+  const r = await trapWindow(foeIdx, "damage", {amount});
+  if(r.negated){ log(`الضرر أُلغي بفخ.`, null); H.render(); return; }
+  pl.lp = Math.max(0, pl.lp - amount);
+  log(`${pl.name} فقد ${amount} نقطة حياة (${reason})`, "bad");
+  H.floatLP(pl, "-"+amount, "#e0574f");
+  H.render();
+  await H.sleep(160);
+  if(pl.lp<=0) await endGame(st().players.indexOf(pl)===0?1:0, "نفاد نقاط الحياة");
+}
+
+async function destroyMonster(pl, zi, reason){
+  const m = pl.monsters[zi];
+  if(!m) return;
+  const s = st();
+  const ownerIdx = s.players.indexOf(pl);
+  H.sfx("destroy");
+  await sendToGY(pl, zi, m.card, reason||"تدمير");
+  // فخ "نداء الفجر"
+  const r = await trapWindow(ownerIdx, "ownDestroyed", {});
+}
+
+/* ---------- نافذة الفخاخ ---------- */
+function trapUsable(z, trigger, ctx){
+  if(!z || !z.faceDown || z.card.type!=="trap") return false;
+  if(z.card.trg!==trigger) return false;
+  if(z.setTurn>=st().turn) return false;
+  if(trigger==="oppSummon" && ctx.atk<2000) return false;
+  if(trigger==="attack" && !ctx.attackerZi && ctx.attackerZi!==0) return false;
+  if(trigger==="directAttack" && monsterCount(P(1-st().active))>0) return false;
+  if(trigger==="oppSpell" && ctx.card.sub!=="عادية") return false;
+  return true;
+}
+
+async function trapWindow(defIdx, trigger, ctx){
+  const s = st();
+  const pl = s.players[defIdx];
+  let out = {negated:false, destroyed:false};
+  for(let guard=0; guard<4; guard++){
+    const cands = [];
+    pl.spells.forEach((z,si)=>{ if(trapUsable(z, trigger, ctx)) cands.push({z, si}); });
+    if(!cands.length) return out;
+
+    let pick = null;
+    if(pl.isAI){
+      pick = aiPickTrap(cands, trigger, ctx, pl);
+    } else {
+      const choices = cands.map(c=>({label:c.z.card.n, sub:c.z.card.desc, value:c.si}));
+      choices.push({label:"لا، شكراً", sub:"اترك الفرصة", value:-1});
+      const v = await H.askChoice("فرصة فخ", "يمكنك تفعيل فخ الآن", choices);
+      pick = (v===null||v===-1) ? null : cands.find(c=>c.si===v);
+    }
+    if(!pick) return out;
+
+    const z = pick.z;
+    const card = z.card;
+    pl.spells[pick.si]=null; pl.gy.push(card);
+    log(`${pl.name} فعّل فخاً: ${card.n}`, "hl");
+    H.sfx("trap");
+    H.render();
+    await H.sleep(220);
+    const res = await resolveTrapEffect(card, pl, ctx);
+    if(res && res.negate) out.negated = true;
+    if(res && res.destroyed) out.destroyed = true;
+    if(out.negated) return out;
+  }
+  return out;
+}
+
+async function resolveTrapEffect(card, pl, ctx){
+  const s = st();
+  const foe = s.players[1-s.players.indexOf(pl)];
+  switch(card.eff){
+    case "negateDestroy": {
+      if(ctx.attackerPl && ctx.attackerZi!==undefined){
+        await destroyMonster(ctx.attackerPl, ctx.attackerZi, "فخ الحفر");
+        return {negate:true, destroyed:true};
+      }
+      return {negate:true};
+    }
+    case "negateAttack": return {negate:true};
+    case "negateDamage": return {negate:true};
+    case "negateSpell": return {negate:true};
+    case "destroySummoned": {
+      if(ctx.pl && ctx.zi!==undefined){ await destroyMonster(ctx.pl, ctx.zi, "فخ الارتداد"); return {destroyed:true}; }
+      return {};
+    }
+    case "weakenAttacker": {
+      if(ctx.attackerPl && ctx.attackerZi!==undefined){
+        const m = ctx.attackerPl.monsters[ctx.attackerZi];
+        if(m){ m.tempAtk -= card.val; log(`${m.card.n} يفقد ${card.val} هجوم`, null); H.render(); }
+      }
+      return {};
+    }
+    case "weakenAll": {
+      foe.monsters.forEach(m=>{ if(m && m.pos==="atk") m.tempAtk -= card.val; });
+      log(`كل وحوش ${foe.name} في وضع الهجوم تفقد ${card.val}`, null);
+      H.render();
+      return {};
+    }
+    case "summonLow": {
+      const zi = freeZone(pl);
+      if(zi<0) return {};
+      const idx = pl.deck.findIndex(c=>c.type==="monster" && c.atk<=card.val);
+      if(idx<0) return {};
+      const c = pl.deck.splice(idx,1)[0];
+      pl.monsters[zi] = { card:c, pos:"def", faceDown:false, attacked:true, changed:true, summonedTurn:s.turn, atkBoost:0,defBoost:0,tempAtk:0,tempDef:0 };
+      log(`${pl.name} استدعى ${c.n} من المجموعة في وضع الدفاع`, "hl");
+      H.render();
+      return {};
+    }
+  }
+  return {};
+}
+
+/* ---------- اختيارات ---------- */
+async function chooseFor(pl, title, text, choices, aiIdx){
+  if(!choices || !choices.length) return null;
+  if(pl.isAI){
+    const i = Math.max(0, Math.min(aiIdx||0, choices.length-1));
+    return choices[i].value;
+  }
+  return await H.askChoice(title, text, choices);
+}
+async function pickMonster(pl, msg, opt){
+  const s = st();
+  const cands = [];
+  pl.monsters.forEach((m,zi)=>{
+    if(!m) return;
+    if(opt.faceUp && m.faceDown) return;
+    cands.push({pl, zi, plIdx:s.players.indexOf(pl)});
+  });
+  if(!cands.length) return null;
+  if(pl.isAI) return aiPickOwnTarget(cands, opt);
+  if(cands.length===1) return cands[0].zi;
+  const v = await H.askTarget(msg, cands.map(c=>({plIdx:c.plIdx, zi:c.zi, label:`${c.pl.monsters[c.zi].card.n}`})));
+  if(!v) return null;
+  const c = cands.find(x=>x.plIdx===v.plIdx && x.zi===v.zi);
+  return c ? c.zi : null;
+}
+
+async function pickAnyFaceUp(maxAtk, msg){
+  const s = st();
+  const cands = [];
+  s.players.forEach((pl,pi)=> pl.monsters.forEach((m,zi)=>{
+    if(m && !m.faceDown && atkOf(pl,m)<=maxAtk) cands.push({plIdx:pi, zi, pl, m});
+  }));
+  if(!cands.length) return null;
+  const me = ME();
+  if(me.isAI){
+    const pick = aiPickEnemyTarget(cands, me);
+    return pick ? {pl:cands.find(c=>c.plIdx===pick.plIdx&&c.zi===pick.zi).pl, zi:pick.zi} : null;
+  }
+  const v = await H.askTarget(msg, cands.map(c=>({plIdx:c.plIdx, zi:c.zi, label:c.m.card.n})));
+  if(v===null) return null;
+  const c = cands.find(x=>x.plIdx===v.plIdx&&x.zi===v.zi);
+  return c? {pl:c.pl, zi:c.zi} : null;
+}
+
+async function pickAnyDef(msg){
+  const s = st();
+  const cands = [];
+  s.players.forEach((pl,pi)=> pl.monsters.forEach((m,zi)=>{
+    if(m && (m.faceDown || m.pos==="def")) cands.push({plIdx:pi, zi, pl, m});
+  }));
+  if(!cands.length) return null;
+  const me = ME();
+  if(me.isAI){
+    const pick = aiPickEnemyTarget(cands, me);
+    if(!pick) return null;
+    const c = cands.find(x=>x.plIdx===pick.plIdx&&x.zi===pick.zi);
+    return c? {pl:c.pl, zi:c.zi} : null;
+  }
+  const v = await H.askTarget(msg, cands.map(c=>({plIdx:c.plIdx, zi:c.zi, label:c.m.card.n})));
+  if(v===null) return null;
+  const c = cands.find(x=>x.plIdx===v.plIdx&&x.zi===v.zi);
+  return c? {pl:c.pl, zi:c.zi} : null;
+}
+
+/* ---------- نهاية الدور ---------- */
+async function endPhaseDiscard(){
+  const pl = ME();
+  while(pl.hand.length>6){
+    if(pl.isAI){
+      let worst = 0, score = 1e9;
+      pl.hand.forEach((c,i)=>{ const v = aiCardValue(c); if(v<score){score=v;worst=i;} });
+      const c = pl.hand.splice(worst,1)[0]; pl.gy.push(c);
+      log(`${pl.name} تخلص من ${c.n} (حد اليد)`, null);
+    } else {
+      const v = await H.askChoice("حد اليد", `يدك ${pl.hand.length} كروت، يجب التخلص من ${pl.hand.length-6}`,
+        pl.hand.map((c,i)=>({label:c.n, sub:`${c.type==="monster"?`${c.atk}/${c.def}`:c.sub}`, value:i})));
+      if(v===null) break;
+      const c = pl.hand.splice(v,1)[0]; pl.gy.push(c);
+    }
+    H.render();
+  }
+}
+
+async function endTurn(){
+  const s = st();
+  if(s.over) return;
+  await endPhaseDiscard();
+  // نظّف التأثيرات المؤقتة
+  s.players.forEach(pl=> pl.monsters.forEach(m=>{ if(m){ m.tempAtk=0; m.tempDef=0; } }));
+  s.active = 1-s.active;
+  s.turn++;
+  H.render();
+  await H.sleep(220);
+  await beginTurn();
+}
+
+async function endGame(winnerIdx, reason){
+  const s = st();
+  if(s.over) return;
+  s.over = true; s.winner = winnerIdx;
+  log(`انتهت المباراة: ${s.players[winnerIdx].name} فاز (${reason})`, "hl");
+  H.render();
+  await H.sleep(400);
+  H.onGameOver && H.onGameOver(winnerIdx, reason);
+}
+/* ================= ذكاء الخصم ================= */
+function aiPace(){ return Math.max(120, 520/ (GS.speed||1)); }
+
+function aiCardValue(c){
+  if(!c) return 0;
+  if(c.type==="monster") return c.atk + c.def*0.45 + c.lvl*40;
+  if(c.type==="spell") return 520 + (c.eff==="wipe"?300:0);
+  return 480;
+}
+
+function aiPickOwnTarget(cands, opt){
+  const s = st();
+  if(opt && opt.faceUp){
+    // أقوى وحش للتجهيز/التقوية
+    let best=null, bv=-1;
+    cands.forEach(c=>{ const v=atkOf(c.pl,c.pl.monsters[c.zi]); if(v>bv){bv=v;best=c;} });
+    return best ? best.zi : null;
+  }
+  // أضعف وحش للتضحية
+  let best=null, bv=1e9;
+  cands.forEach(c=>{
+    const m=c.pl.monsters[c.zi];
+    const v=atkOf(c.pl,m)+defOf(c.pl,m)*0.4;
+    if(v<bv){bv=v;best=c;}
+  });
+  return best ? best.zi : null;
+}
+
+function aiPickEnemyTarget(cands, me){
+  const meIdx = st().players.indexOf(me);
+  let best=null, bv=-1;
+  cands.forEach(c=>{
+    const enemy = c.plIdx!==meIdx;
+    const m=c.pl.monsters[c.zi];
+    let v = (m.faceDown? 900 : atkOf(c.pl,m)) + (enemy?600:0);
+    if(m.faceDown) v = 800;
+    if(v>bv){bv=v;best=c;}
+  });
+  return best ? {plIdx:best.plIdx, zi:best.zi} : null;
+}
+
+function aiPickTrap(cands, trigger, ctx, pl){
+  const s = st();
+  const diff = GS.diff;
+  const best = cands.slice().sort((a,b)=>aiTrapScore(b,trigger,ctx)-aiTrapScore(a,trigger,ctx))[0];
+  if(!best) return null;
+  const score = aiTrapScore(best, trigger, ctx);
+  if(diff==="easy") return Math.random()<0.45 ? best : null;
+  if(score<=0) return null;
+  return best;
+}
+
+function aiTrapScore(c, trigger, ctx){
+  const card = c.z.card, s = st();
+  const myIdx = s.players.findIndex(p=>!p.isAI);
+  const me = s.players.find(p=>p.isAI);
+  switch(card.eff){
+    case "negateDestroy": {
+      const m = ctx.attackerPl && ctx.attackerPl.monsters[ctx.attackerZi];
+      return m ? 60 + atkOf(ctx.attackerPl,m)/40 : 40;
+    }
+    case "negateDamage": {
+      const amt = ctx.amount||0;
+      if(me && me.lp - amt <= 0) return 999;
+      return amt>=800 ? 50 + amt/50 : -10;
+    }
+    case "destroySummoned": return 90;
+    case "weakenAttacker": {
+      const m = ctx.attackerPl && ctx.attackerPl.monsters[ctx.attackerZi];
+      if(!m) return -10;
+      return atkOf(ctx.attackerPl,m) >= card.val ? 35 : -20;
+    }
+    case "weakenAll": return 30;
+    case "negateAttack": return ctx.directDamage ? 70 : 25;
+    case "negateSpell": {
+      const sp = ctx.card;
+      if(!sp) return 0;
+      if(sp.eff==="wipe") return 200;
+      if(sp.eff==="destroyLow"||sp.eff==="destroyDef") return 120;
+      if(sp.eff==="draw"||sp.eff==="drawHeal") return 60;
+      if(sp.eff==="revive") return 40;
+      return 20;
+    }
+    case "summonLow": return freeZone(me)>=0 ? 55 : -1;
+  }
+  return 10;
+}
+
+/* ---------- دور الذكاء الاصطناعي ---------- */
+async function aiTurn(){
+  const s = st();
+  const me = ME();
+  if(!me.isAI) return;
+  GS.busy = true;
+  try{
+    await H.sleep(aiPace());
+    await aiMainPhase(me);
+    if(s.over) return;
+    await aiBattlePhase(me);
+    if(s.over) return;
+    await H.sleep(aiPace());
+    await endTurn();
+  } finally { GS.busy = false; }
+}
+
+async function aiMainPhase(me){
+  const s = st();
+  const foe = s.players[1-s.players.indexOf(me)];
+  const diff = GS.diff;
+
+  /* 1) تعاليم من اليد */
+  let guard = 0;
+  while(guard++ < 6){
+    if(s.over) return;
+    let bestI = -1, bestScore = -1;
+    me.hand.forEach((c,i)=>{
+      if(c.type!=="spell") return;
+      if(!canActivateFromHand(me,c)) return;
+      const sc = aiSpellScore(c, me, foe);
+      if(sc>bestScore){bestScore=sc;bestI=i;}
+    });
+    if(bestI<0 || bestScore<=0) break;
+    if(diff==="easy" && Math.random()<0.35) break;
+    const ok = await activateSpell(me, bestI, freeSpell(me));
+    if(!ok) break;
+    H.render();
+    await H.sleep(aiPace());
+  }
+
+  /* 2) استدعاء/وضع وحش */
+  if(!me.normalUsed && freeZone(me)>=0){
+    const monsters = me.hand.map((c,i)=>({c,i})).filter(x=>x.c.type==="monster");
+    if(monsters.length){
+      const count = monsterCount(me);
+      const scored = monsters.map(x=>{
+        const need = tributesNeeded(x.c.lvl);
+        const feasible = need<=count && (need===0 || count>=need);
+        let cost = 0;
+        if(need>0){
+          const sorted = me.monsters.filter(Boolean).map(m=>({m, v:atkOf(me,m)+defOf(me,m)*0.4})).sort((a,b)=>a.v-b.v);
+          for(let k=0;k<need;k++) cost += sorted[k] ? sorted[k].v : 0;
+        }
+        let score = x.c.atk + x.c.def*0.35 - cost*0.95;
+        if(x.c.def > x.c.atk*1.25) score += 150; // وحش دفاعي جيد
+        return {x, need, feasible, score};
+      }).filter(o=>o.feasible).sort((a,b)=>b.score-a.score);
+
+      const top = scored[0];
+      if(top && (diff!=="easy" || Math.random()<0.7)){
+        const c = top.x.c;
+        const wantSet = c.def > c.atk*1.25 && c.atk < 1200;
+        let tribs = [];
+        if(top.need>0){
+          const sorted = me.monsters.map((m,i)=>({i, v:m? atkOf(me,m)+defOf(me,m)*0.4 : 1e9})).filter(o=>me.monsters[o.i]).sort((a,b)=>a.v-b.v);
+          tribs = sorted.slice(0,top.need).map(o=>o.i);
+        }
+        const zi = freeZone(me);
+        const before = monsterCount(me);
+        if(wantSet) await setMonster(me, top.x.i, zi, tribs);
+        else await summonMonster(me, top.x.i, zi, tribs);
+        H.render();
+        await H.sleep(aiPace());
+      }
+    }
+  }
+
+  /* 3) وضع تعاليم/فخاخ مقلوبة */
+  const setLimit = diff==="hard" ? 2 : 1;
+  let setCount = 0;
+  while(setCount<setLimit && freeSpell(me)>=0){
+    const idx = me.hand.findIndex(c=>c.type==="trap" || (c.type==="spell" && (c.eff==="pump"||c.eff==="fieldAtk")));
+    if(idx<0) break;
+    if(diff==="easy" && Math.random()<0.5) break;
+    await setSpellTrap(me, idx, freeSpell(me));
+    setCount++;
+    await H.sleep(aiPace());
+  }
+
+  /* 4) تغيير الأوضاع للدفاع إذا كانت القوة ضعيفة */
+  if(diff!=="easy"){
+    for(let zi=0;zi<5;zi++){
+      const m = me.monsters[zi];
+      if(!m || m.faceDown) continue;
+      if(m.pos==="atk" && canChangePos(me,zi)){
+        const myA = atkOf(me,m);
+        const threat = foe.monsters.filter(Boolean).map(x=>atkOf(foe,x)).sort((a,b)=>b-a)[0]||0;
+        if(myA < threat && m.card.def > myA){
+          await changePos(me, zi);
+          await H.sleep(aiPace()/2);
+        }
+      }
+    }
+  }
+}
+
+function aiSpellScore(c, me, foe){
+  const myMon = me.monsters.filter(Boolean);
+  const foeMon = foe.monsters.filter(Boolean);
+  switch(c.eff){
+    case "draw": return me.hand.length<=4 ? 70 : 45;
+    case "drawHeal": return me.hand.length<=5 ? 50 : 25;
+    case "heal": return me.lp<4000 ? 80 : 0;
+    case "destroyLow": {
+      const t = foeMon.filter(m=>!m.faceDown && atkOf(foe,m)<=c.val).sort((a,b)=>atkOf(foe,b)-atkOf(foe,a))[0];
+      return t ? 60 + atkOf(foe,t)/50 : -5;
+    }
+    case "destroyDef": {
+      const t = foeMon.filter(m=>m.faceDown||m.pos==="def")[0];
+      return t ? 55 : -5;
+    }
+    case "pump": return myMon.length ? (foeMon.length? 40: 30) : -5;
+    case "equipAtk": return myMon.length ? 42 : -5;
+    case "equipDef": return myMon.length && me.lp<6000 ? 30 : 10;
+    case "fieldAtk": return hasFieldSpell(me) ? 0 : (myMon.length? 48: 20);
+    case "wipe": {
+      const mine = myMon.length, theirs = foeMon.length;
+      return theirs>mine ? 75 : (theirs>=2 && mine===0 ? 60 : -10);
+    }
+    case "revive": {
+      const dead = me.gy.filter(x=>x.type==="monster");
+      return dead.length && freeZone(me)>=0 ? 65 : -5;
+    }
+    case "tributeDestroy": {
+      return (myMon.length>=2 && (foe.spells.some(Boolean)||foe.field)) ? 40 : -10;
+    }
+  }
+  return 0;
+}
+
+async function aiBattlePhase(me){
+  const s = st();
+  const foe = s.players[1-s.players.indexOf(me)];
+  const diff = GS.diff;
+  let guard = 0;
+  while(guard++ < 6){
+    if(s.over) return;
+    const attackers = me.monsters.map((m,zi)=>({m,zi})).filter(o=>o.m && canAttack(me,o.zi));
+    if(!attackers.length) return;
+    // رتّب بالأقوى
+    attackers.sort((a,b)=>atkOf(me,b.m)-atkOf(me,a.m));
+    const A = attackers[0];
+    const myA = atkOf(me, A.m);
+    const foeMon = foe.monsters.map((m,zi)=>({m,zi})).filter(o=>o.m);
+
+    if(!foeMon.length){
+      if(diff==="easy" && Math.random()<0.25) return;
+      await declareAttack(A.zi, null);
+      await H.sleep(aiPace());
+      continue;
+    }
+    // اختر هدفاً
+    let target = null;
+    const faceDown = foeMon.filter(o=>o.m.faceDown);
+    const faceUp = foeMon.filter(o=>!o.m.faceDown);
+    // الأضعف في الهجوم
+    const beatable = faceUp.filter(o=>o.m.pos==="atk" && atkOf(foe,o.m) < myA)
+                            .sort((a,b)=>atkOf(foe,b.m)-atkOf(foe,a.m));
+    const beatableDef = faceUp.filter(o=>o.m.pos==="def" && defOf(foe,o.m) < myA)
+                              .sort((a,b)=>defOf(foe,b.m)-defOf(foe,a.m));
+    if(beatable.length) target = beatable[0];
+    else if(faceDown.length) target = faceDown[0];
+    else if(beatableDef.length && diff!=="easy") target = beatableDef[0];
+
+    if(!target){
+      // لا هدف آمن
+      if(diff==="hard"){
+        // هاجم لو الضرر المرتد أقل من 25% من نقاط حياتي
+        const risky = faceUp.filter(o=>o.m.pos==="atk"||o.m.pos==="def");
+        const cheapest = risky.sort((a,b)=>{
+          const da = a.m.pos==="atk" ? atkOf(foe,a.m)-myA : defOf(foe,a.m)-myA;
+          const db = b.m.pos==="atk" ? atkOf(foe,b.m)-myA : defOf(foe,b.m)-myA;
+          return da-db;
+        })[0];
+        if(cheapest && me.lp > 2500 && Math.random()<0.5){ await declareAttack(A.zi, cheapest.zi); await H.sleep(aiPace()); continue; }
+      }
+      return;
+    }
+    await declareAttack(A.zi, target.zi);
+    await H.sleep(aiPace());
+  }
+}
+/* ================= الواجهة ================= */
+const $ = s=>document.querySelector(s);
+const $$ = s=>Array.from(document.querySelectorAll(s));
+const el = (t,c,h)=>{ const d=document.createElement(t); if(c)d.className=c; if(h!==undefined)d.innerHTML=h; return d; };
+const esc = s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+const UI = { sel:null, targetReq:null, tribute:null, zoomCard:null, sound:true };
+
+/* ---------- الصوت ---------- */
+let AC=null;
+function beep(type){
+  if(!UI.sound) return;
+  try{
+    AC = AC || new (window.AudioContext||window.webkitAudioContext)();
+    const t = AC.currentTime;
+    const cfg = {
+      draw:   {f:520, f2:760, d:.10, g:.045, w:"triangle"},
+      summon: {f:300, f2:620, d:.20, g:.06,  w:"sawtooth"},
+      set:    {f:220, f2:180, d:.12, g:.045, w:"sine"},
+      attack: {f:180, f2:90,  d:.16, g:.07,  w:"square"},
+      destroy:{f:140, f2:60,  d:.28, g:.07,  w:"sawtooth"},
+      spell:  {f:600, f2:980, d:.22, g:.05,  w:"sine"},
+      trap:   {f:400, f2:140, d:.24, g:.06,  w:"triangle"},
+      flip:   {f:700, f2:420, d:.12, g:.04,  w:"sine"},
+    }[type] || {f:400,f2:400,d:.08,g:.03,w:"sine"};
+    const o = AC.createOscillator(), g = AC.createGain();
+    o.type = cfg.w; o.frequency.setValueAtTime(cfg.f, t);
+    o.frequency.exponentialRampToValueAtTime(Math.max(40,cfg.f2), t+cfg.d);
+    g.gain.setValueAtTime(cfg.g, t);
+    g.gain.exponentialRampToValueAtTime(.0001, t+cfg.d);
+    o.connect(g); g.connect(AC.destination); o.start(t); o.stop(t+cfg.d+.02);
+  }catch(e){}
+}
+
+/* ---------- الكارت ---------- */
+function cardHTML(card, o){
+  o = o||{};
+  const down = o.faceDown;
+  const cls = "card " + (card.type==="monster"?"mon":card.type) + (down?" down":"") + (o.extra||"");
+  if(down) return `<div class="${cls}"><div class="back"></div></div>`;
+  const a = o.atk!==undefined?o.atk:card.atk;
+  const d = o.def!==undefined?o.def:card.def;
+  let lvl = "";
+  if(card.type==="monster"){
+    lvl = `<div class="lvl">${Array.from({length:Math.min(card.lvl,8)},()=>"<i></i>").join("")}</div>`;
+  }
+  const stats = card.type==="monster"
+    ? `<div class="stats"><span class="a">${a}</span><span class="d">${d}</span></div>`
+    : `<div class="stats"><span>${esc(card.sub||"")}</span></div>`;
+  const buff = (o.buff? `<div class="buff">${o.buff}</div>`:"");
+  return `<div class="${cls}">${lvl}<div class="art">${artSVG(card)}</div>
+    <div class="name">${esc(card.n)}</div>${stats}${buff}</div>`;
+}
+
+/* ---------- مقاس الشاشة ---------- */
+function fit(){
+  const arena = $(".arena");
+  if(!arena) return;
+  const root = document.documentElement;
+  const W = arena.clientWidth, H = arena.clientHeight;
+  const sideW = Math.max(24, Math.min(46, W*0.072));
+  const gap = W<480 ? 4 : (W<760? 5 : 7);
+  root.style.setProperty("--sidew", sideW+"px");
+  root.style.setProperty("--gap", gap+"px");
+  const hcw = Math.min(W/5.05, 104);
+  root.style.setProperty("--hcw", hcw+"px");
+  const availW = W - sideW*2 - gap*2 - 10;
+  const availH = H - 6;
+  const midH = 24;
+  const rowH = (availH - midH - gap*4)/4;
+  let cw = Math.min((availW - gap*4)/5, rowH/1.45);
+  cw = Math.max(34, Math.min(cw, 132));
+  root.style.setProperty("--cw", cw+"px");
+}
+
+/* ---------- رسم اللوحة ---------- */
+function zoneObj(plIdx, type, zi){
+  const pl = GS.st.players[plIdx];
+  if(type==="mon") return pl.monsters[zi];
+  if(type==="spl") return pl.spells[zi];
+  return pl.field;
+}
+
+function renderSide(plIdx){
+  const pl = GS.st.players[plIdx];
+  const side = plIdx===0 ? "me" : "opp";
+  // وحوش
+  for(let zi=0;zi<5;zi++){
+    const slot = document.querySelector(`.slot[data-side="${side}"][data-type="mon"][data-zi="${zi}"]`);
+    if(!slot) continue;
+    slot.className = "slot";
+    const m = pl.monsters[zi];
+    slot.innerHTML = "";
+    if(m){
+      const a = atkOf(pl,m), d = defOf(pl,m);
+      let extra = "";
+      if(!m.faceDown){ extra = m.pos==="atk" ? " atk" : " def"; }
+      let buff = "";
+      const base = m.card;
+      if(a!==base.atk || d!==base.def) buff = `+${a-base.atk}/${d-base.def}`;
+      slot.innerHTML = cardHTML(m.card, {faceDown:m.faceDown, atk:a, def:d, extra, buff});
+      const c = slot.firstElementChild;
+      if(m.attacked && !m.faceDown) c.classList.add("tapped");
+    }
+    // تفاعل
+    const isActiveOwner = plIdx===GS.st.active;
+    const canClick = UI.targetReq ? UI.targetReq.cands.some(c=>c.plIdx===plIdx&&c.zi===zi) : false;
+    if(canClick) slot.classList.add("valid");
+    slot.dataset.act = (canClick || (isActiveOwner && !GS.st.over)) ? "1" : "0";
+  }
+  // تعاليم وفخاخ
+  for(let zi=0;zi<5;zi++){
+    const slot = document.querySelector(`.slot[data-side="${side}"][data-type="spl"][data-zi="${zi}"]`);
+    if(!slot) continue;
+    slot.className = "slot";
+    const z = pl.spells[zi];
+    slot.innerHTML = "";
+    if(z){
+      slot.innerHTML = cardHTML(z.card, {faceDown:z.faceDown});
+      if(!z.faceDown && z.equipTarget) slot.firstElementChild.classList.add("def");
+    }
+    slot.dataset.act = (plIdx===GS.st.active && !GS.st.over) ? "1" : "0";
+  }
+  // ميدان
+  const fs = document.querySelector(`.slot[data-side="${side}"][data-type="fs"]`);
+  if(fs){
+    fs.className = "slot fs";
+    fs.innerHTML = pl.field ? cardHTML(pl.field.card, {}) : "";
+  }
+  // مجموعات
+  const dk = document.querySelector(`.pile[data-side="${side}"][data-pile="deck"]`);
+  if(dk) dk.innerHTML = `مجموعة<span class="n">${pl.deck.length}</span>`;
+  const gy = document.querySelector(`.pile[data-side="${side}"][data-pile="gy"]`);
+  if(gy){ gy.innerHTML = `مقبرة<span class="n">${pl.gy.length}</span>`; gy.classList.add("gy"); }
+}
+
+function renderHUD(){
+  const s = GS.st;
+  [0,1].forEach(i=>{
+    const pl = s.players[i];
+    const side = i===0?"me":"opp";
+    const hud = document.querySelector(`.hud[data-side="${side}"]`);
+    if(!hud) return;
+    const pct = Math.max(0, Math.min(100, pl.lp/8000*100));
+    hud.querySelector(".lpnum").textContent = pl.lp.toLocaleString("en-US");
+    const bar = hud.querySelector(".lpbar");
+    bar.style.width = "";
+    bar.querySelector("i").style.width = pct+"%";
+    bar.classList.toggle("low", pl.lp<=2500);
+    hud.querySelector(".hand-n").textContent = pl.hand.length;
+    hud.querySelector(".deck-n").textContent = pl.deck.length;
+    hud.querySelector(".gy-n").textContent = pl.gy.length;
+    hud.classList.toggle("active-turn", s.active===i && !s.over);
+  });
+  const ph = {draw:"مرحلة السحب", standby:"مرحلة الاستعداد", main:"المرحلة الرئيسية", battle:"مرحلة القتال", end:"نهاية الدور"}[s.phase]||"";
+  const tag = $(".phase-tag");
+  if(tag) tag.textContent = `دور ${s.turn} · ${s.players[s.active].name} · ${ph}`;
+  const tb = $("#turnbadge");
+  if(tb) tb.textContent = s.active===0 ? "دورك" : "دور الخصم";
+}
+
+function renderHand(){
+  const s = GS.st;
+  const owner = (GS.mode==="2p") ? s.active : 0;
+  const pl = s.players[owner];
+  const zone = $("#hand");
+  if(!zone) return;
+  zone.innerHTML = "";
+  if(!pl.hand.length){ zone.innerHTML = `<div class="handempty">لا كروت في اليد</div>`; return; }
+  pl.hand.forEach((c,i)=>{
+    const wrap = el("div","","");
+    wrap.innerHTML = cardHTML(c,{});
+    const card = wrap.firstElementChild;
+    card.dataset.hand = i;
+    if(owner===s.active && !s.over && !P(s.active).isAI) card.classList.add("act");
+    if(UI.sel && UI.sel.kind==="hand" && UI.sel.idx===i) card.classList.add("sel");
+    card.addEventListener("click", ()=>onHandClick(i));
+    zone.appendChild(card);
+  });
+}
+
+function renderLog(){
+  const box = $("#lastlog");
+  if(!box) return;
+  const last = GS.st.log[GS.st.log.length-1];
+  if(!last){ box.textContent=""; return; }
+  box.className = "lastlog " + (last.cls||"");
+  box.textContent = last.msg;
+}
+
+function renderActions(){
+  const s = GS.st;
+  const bar = $("#actions");
+  if(!bar) return;
+  bar.innerHTML = "";
+  if(s.over) return;
+  const active = s.active;
+  const pl = s.players[active];
+  const humanTurn = !pl.isAI;
+  if(!humanTurn){ setHint("الخصم يلعب..."); return; }
+
+  const add = (label, fn, cls)=>{
+    const b = el("button","act-btn "+(cls||""),label);
+    b.addEventListener("click", fn);
+    bar.appendChild(b);
+  };
+
+  if(UI.targetReq){
+    add("إلغاء", ()=>resolveTarget(null), "ghost");
+    return;
+  }
+
+  if(UI.tribute){
+    const t = UI.tribute;
+    const b = el("button","act-btn pri", `تضحية (${t.chosen.length}/${t.need})`);
+    b.disabled = t.chosen.length!==t.need;
+    b.addEventListener("click", ()=>confirmTribute());
+    bar.appendChild(b);
+    add("إلغاء", ()=>{ UI.tribute=null; UI.sel=null; render(); });
+    return;
+  }
+
+  const sel = UI.sel;
+  if(sel){
+    const x = el("button","act-btn ghost","✕");
+    x.title = "إلغاء التحديد";
+    x.addEventListener("click", ()=>{ UI.sel=null; render(); });
+    bar.appendChild(x);
+  }
+  if(!sel){
+    if(s.phase==="main"){
+      add("إلى مرحلة القتال", ()=>goBattle(), "pri");
+    }
+    add("إنهاء الدور", ()=>{ endTurn().catch(showError); }, s.phase==="battle"?"pri":"");
+    return;
+  }
+
+  if(sel.kind==="hand"){
+    const card = pl.hand[sel.idx];
+    if(!card){ UI.sel=null; render(); return; }
+    if(card.type==="monster"){
+      const need = tributesNeeded(card.lvl);
+      const canSum = canNormalSummon(pl);
+      const b1 = el("button","act-btn pri","استدعاء");
+      b1.disabled = !canSum || need>monsterCount(pl);
+      b1.addEventListener("click", ()=>beginSummon(sel.idx,false));
+      bar.appendChild(b1);
+      const b2 = el("button","act-btn","وضع دفاع مقلوب");
+      b2.disabled = !canSum || need>monsterCount(pl);
+      b2.addEventListener("click", ()=>beginSummon(sel.idx,true));
+      bar.appendChild(b2);
+      if(need>0){
+        const note = el("span","hint", `مستوى ${card.lvl}: يحتاج ${need} تضحية`);
+        bar.appendChild(note);
+      }
+    } else if(card.type==="spell"){
+      const b = el("button","act-btn pri","تفعيل");
+      b.disabled = !canActivateFromHand(pl,card);
+      b.addEventListener("click", ()=>doActivate(sel.idx));
+      bar.appendChild(b);
+      if(card.eff==="fieldAtk"||card.eff==="pump"){
+        const b3 = el("button","act-btn","وضع مقلوب");
+        b3.disabled = freeSpell(pl)<0;
+        b3.addEventListener("click", ()=>doSet(sel.idx));
+        bar.appendChild(b3);
+      } else {
+        const b3 = el("button","act-btn","وضع مقلوب");
+        b3.disabled = freeSpell(pl)<0;
+        b3.addEventListener("click", ()=>doSet(sel.idx));
+        bar.appendChild(b3);
+      }
+    } else {
+      const b = el("button","act-btn pri","وضع مقلوب");
+      b.disabled = freeSpell(pl)<0;
+      b.addEventListener("click", ()=>doSet(sel.idx));
+      bar.appendChild(b);
+    }
+    add("تفاصيل", ()=>showZoom(card));
+    return;
+  }
+
+  if(sel.kind==="mon"){
+    const m = pl.monsters[sel.zi];
+    if(!m){ UI.sel=null; render(); return; }
+    if(s.phase==="battle" && canAttack(pl, sel.zi)){
+      const b = el("button","act-btn pri","هجوم");
+      b.addEventListener("click", ()=>beginAttack(sel.zi));
+      bar.appendChild(b);
+      if(monsterCount(s.players[1-s.active])===0){
+        const b2 = el("button","act-btn","هجوم مباشر");
+        b2.addEventListener("click", ()=>doAttack(sel.zi, null));
+        bar.appendChild(b2);
+      }
+    }
+    if(canChangePos(pl, sel.zi)){
+      add(m.pos==="atk"?"تحويل إلى دفاع":"تحويل إلى هجوم", ()=>doChangePos(sel.zi));
+    }
+    add("تفاصيل", ()=>showZoom(m.card));
+    return;
+  }
+
+  if(sel.kind==="spl"){
+    const z = pl.spells[sel.zi];
+    if(!z){ UI.sel=null; render(); return; }
+    if(z.faceDown && z.card.type==="trap" && z.setTurn<GS.st.turn){
+      add("تفعيل الفخ", ()=>doActivateSet(sel.zi), "pri");
+    } else if(z.faceDown && z.card.type==="spell"){
+      add("تفعيل", ()=>doActivateSet(sel.zi), "pri");
+    }
+    add("تفاصيل", ()=>showZoom(z.card));
+    return;
+  }
+}
+
+function render(){
+  if(!GS.st) return;
+  fit();
+  renderSide(0); renderSide(1);
+  renderHUD(); renderHand(); renderActions(); renderLog();
+  // علامات الأهداف
+  if(UI.targetReq){
+    UI.targetReq.cands.forEach(c=>{
+      const side = c.plIdx===0?"me":"opp";
+      const slot = document.querySelector(`.slot[data-side="${side}"][data-type="mon"][data-zi="${c.zi}"]`);
+      if(slot) slot.classList.add("valid");
+    });
+  }
+  const sNow = GS.st;
+  if(!UI.targetReq && !UI.tribute && !UI.sel && !sNow.over && !sNow.players[sNow.active].isAI){
+    setHint(sNow.phase==="battle" ? "مرحلة القتال: اختر وحشاً ثم اضغط هجوم" : "دورك: اختر كارت من يدك أو اضغط إنهاء الدور");
+  }
+  if(UI.tribute){
+    const side = (UI.tribute.side||0)===0 ? "me" : "opp";
+    UI.tribute.chosen.forEach(zi=>{
+      const slot = document.querySelector(`.slot[data-side="${side}"][data-type="mon"][data-zi="${zi}"]`);
+      if(slot){ slot.classList.add("valid"); const c=slot.firstElementChild; if(c) c.classList.add("sel"); }
+    });
+    const pl = P(UI.tribute.side||0);
+    pl.monsters.forEach((m,zi)=>{
+      if(m && !UI.tribute.chosen.includes(zi)){
+        const slot = document.querySelector(`.slot[data-side="${side}"][data-type="mon"][data-zi="${zi}"]`);
+        if(slot) slot.classList.add("valid");
+      }
+    });
+  }
+}
+
+function setHint(t){
+  const h = $("#hint");
+  if(h) h.textContent = t||"";
+}
+
+/* ---------- أفعال اللاعب ---------- */
+function onHandClick(i){
+  const s = GS.st;
+  if(!s || s.over || UI.targetReq) return;
+  const owner = (GS.mode==="2p")? s.active : 0;
+  const pl = s.players[owner];
+  if(owner!==s.active || pl.isAI) { showZoom(pl.hand[i]); return; }
+  UI.sel = (UI.sel && UI.sel.kind==="hand" && UI.sel.idx===i) ? null : {kind:"hand", idx:i};
+  render();
+}
+
+function onSlotClick(side, type, zi){
+  const s = GS.st;
+  if(!s || s.over) return;
+  const plIdx = side==="me"?0:1;
+
+  // وضع اختيار هدف
+  if(UI.targetReq){
+    const ok = UI.targetReq.cands.some(c=>c.plIdx===plIdx && c.zi===zi && type==="mon");
+    if(ok) resolveTarget({plIdx, zi});
+    return;
+  }
+  // وضع التضحيات
+  if(UI.tribute){
+    if(plIdx!==(UI.tribute.side||0) || type!=="mon") return;
+    const pl = P(UI.tribute.side||0);
+    if(!pl.monsters[zi]) return;
+    const at = UI.tribute.chosen.indexOf(zi);
+    if(at>=0) UI.tribute.chosen.splice(at,1);
+    else if(UI.tribute.chosen.length<UI.tribute.need) UI.tribute.chosen.push(zi);
+    render();
+    return;
+  }
+
+  if(type==="mon"){
+    if(plIdx===s.active){
+      const m = s.players[plIdx].monsters[zi];
+      if(m){
+        UI.sel = (UI.sel && UI.sel.kind==="mon" && UI.sel.zi===zi) ? null : {kind:"mon", zi};
+        render(); return;
+      }
+    } else {
+      // هدف هجوم
+      if(UI.sel && UI.sel.kind==="mon" && s.phase==="battle"){
+        const m = s.players[s.active].monsters[UI.sel.zi];
+        if(m && canAttack(s.players[s.active], UI.sel.zi)){
+          doAttack(UI.sel.zi, zi);
+          return;
+        }
+      }
+      const m2 = s.players[plIdx].monsters[zi];
+      if(m2 && !m2.faceDown) showZoom(m2.card);
+      return;
+    }
+  } else if(type==="spl"){
+    if(plIdx===s.active){
+      const z = s.players[plIdx].spells[zi];
+      if(z){
+        UI.sel = (UI.sel && UI.sel.kind==="spl" && UI.sel.zi===zi) ? null : {kind:"spl", zi};
+        render(); return;
+      }
+    } else {
+      const z = s.players[plIdx].spells[zi];
+      if(z && !z.faceDown) showZoom(z.card);
+    }
+  }
+}
+
+function beginSummon(handIdx, asSet){
+  const s = GS.st;
+  const pl = P(s.active);
+  const card = pl.hand[handIdx];
+  const need = tributesNeeded(card.lvl);
+  if(need>0){
+    UI.tribute = {handIdx, need, chosen:[], asSet, side:s.active};
+    setHint(`اختر ${need} وحش/وحوش لتضحي بها، ثم اضغط "تضحية"`);
+    render();
+  } else {
+    const zi = freeZone(pl);
+    if(zi<0){ setHint("لا توجد مساحة وحوش."); return; }
+    finishSummon(handIdx, zi, [], asSet);
+  }
+}
+
+async function finishSummon(handIdx, zi, tribs, asSet){
+  const s = GS.st;
+  const pl = P(s.active);
+  UI.sel = null; UI.tribute = null;
+  GS.busy = true;
+  try{
+    if(asSet) await setMonster(pl, handIdx, zi, tribs);
+    else await summonMonster(pl, handIdx, zi, tribs);
+  } finally { GS.busy = false; }
+  render();
+}
+
+function confirmTribute(){
+  const t = UI.tribute;
+  if(!t || t.chosen.length!==t.need) return;
+  const zi = freeZone(P(t.side!==undefined?t.side:0));
+  if(zi<0){ setHint("لا توجد مساحة وحوش."); return; }
+  finishSummon(t.handIdx, zi, t.chosen, t.asSet);
+}
+
+async function doSet(handIdx){
+  const s = GS.st;
+  const pl = P(s.active);
+  const zi = freeSpell(pl);
+  if(zi<0){ setHint("لا توجد مساحة تعاليم/فخاخ."); return; }
+  UI.sel=null;
+  await setSpellTrap(pl, handIdx, zi);
+  render();
+}
+
+async function doActivate(handIdx){
+  const s = GS.st;
+  const pl = P(s.active);
+  UI.sel=null;
+  GS.busy = true;
+  try{ await activateSpell(pl, handIdx, freeSpell(pl)); }
+  finally { GS.busy=false; }
+  render();
+}
+
+async function doActivateSet(zi){
+  const pl = P(GS.st.active);
+  UI.sel=null;
+  await activateSet(pl, zi);
+  render();
+}
+
+async function doChangePos(zi){
+  await changePos(P(GS.st.active), zi);
+  UI.sel=null;
+  render();
+}
+
+function beginAttack(zi){
+  const s = GS.st;
+  const foe = s.players[1-s.active];
+  if(monsterCount(foe)===0){ doAttack(zi, null); return; }
+  setHint("اختر وحش الخصم الذي ستهاجمه");
+  UI.targetReq = {cands:[], resolve:null};
+  UI.targetReq.cands = foe.monsters.map((m,i)=>m?{plIdx:1-s.active, zi:i}:null).filter(Boolean);
+  UI.targetReq.resolve = (v)=>{
+    UI.targetReq = null;
+    if(v) doAttack(zi, v.zi);
+    else { UI.sel={kind:"mon",zi}; setHint(""); }
+    render();
+  };
+  render();
+}
+
+async function doAttack(zi, ti){
+  const s = GS.st;
+  UI.targetReq = null;
+  const atkPl = s.players[s.active];
+  const defPl = s.players[1-s.active];
+  const m = atkPl.monsters[zi];
+  if(!m) return;
+  const targetName = (ti!==null && ti!==undefined && defPl.monsters[ti]) ? defPl.monsters[ti].card.n : "هجوم مباشر";
+  const ok = await askConfirm("تأكيد الهجوم", `${m.card.n} ← ${targetName}`);
+  if(!ok){ setHint(""); return; }
+  UI.sel = null;
+  GS.busy = true;
+  try{ await declareAttack(zi, ti); }
+  finally { GS.busy = false; }
+  render();
+}
+
+async function goBattle(){
+  const s = GS.st;
+  s.phase = "battle";
+  setHint("مرحلة القتال: اختر وحشاً ثم اضغط هجوم");
+  render();
+}
+
+/* ---------- الاختيارات ---------- */
+function askChoice(title, text, choices){
+  return new Promise(res=>{
+    const m = $("#modal");
+    const sheet = m.querySelector(".sheet");
+    sheet.innerHTML = `<h2>${esc(title)}</h2><p>${esc(text||"")}</p><div class="choices"></div>`;
+    const box = sheet.querySelector(".choices");
+    let done = false;
+    const finish = v=>{ if(done) return; done=true; m.classList.remove("on"); res(v); };
+    choices.forEach(c=>{
+      const d = el("div","choice", `${esc(c.label)}${c.sub?`<small>${esc(c.sub)}</small>`:""}`);
+      d.addEventListener("click", ()=>{ beep("set"); finish(c.value); });
+      box.appendChild(d);
+    });
+    if(!choices.some(c=>c.value===null)){
+      const b = el("button","btn ghost","إلغاء");
+      b.style.marginTop = "10px";
+      b.addEventListener("click", ()=>finish(null));
+      sheet.appendChild(b);
+    }
+    m.classList.add("on");
+  });
+}
+
+function askConfirm(title, text){
+  return new Promise(res=>{
+    const m = $("#modal");
+    const sheet = m.querySelector(".sheet");
+    sheet.innerHTML = `<h2>${esc(title)}</h2><p>${esc(text)}</p>
+      <div class="row2"><button class="btn" id="yes">تأكيد</button>
+      <button class="btn ghost" id="no">إلغاء</button></div>`;
+    const done = v=>{ m.classList.remove("on"); res(v); };
+    sheet.querySelector("#yes").addEventListener("click", ()=>done(true));
+    sheet.querySelector("#no").addEventListener("click", ()=>done(false));
+    m.classList.add("on");
+  });
+}
+
+function resolveTarget(v){
+  const r = UI.targetReq;
+  UI.targetReq = null;
+  if(r && r.resolve) r.resolve(v);
+  else render();
+}
+
+function askTarget(msg, cands){
+  return new Promise(res=>{
+    UI.targetReq = {cands, resolve:(v)=>{
+      UI.targetReq = null;
+      res(v ? (cands.find(c=>c.plIdx===v.plIdx&&c.zi===v.zi) || null) : null);
+      render();
+    }};
+    setHint(msg);
+    render();
+  });
+}
+
+/* ---------- عرض الكارت ---------- */
+function showZoom(card){
+  if(!card) return;
+  const z = $("#zoom");
+  z.querySelector(".big").innerHTML = cardHTML(card,{});
+  const t = card.type==="monster"
+    ? `مستوى ${card.lvl} · ${ATTR[card.attr]||""} · هجوم ${card.atk} / دفاع ${card.def}${card.lvl>4?` · يحتاج ${tributesNeeded(card.lvl)} تضحية`:""}`
+    : (card.type==="spell"? "تعليم" : "فخ");
+  z.querySelector(".desc").innerHTML = `<b style="color:var(--gold)">${esc(card.n)}</b><br>
+    <span style="color:var(--dim);font-size:11px">${esc(card.e)}</span><br><br>
+    ${esc(t)}<br><br>${esc(card.desc||"")}`;
+  z.classList.add("on");
+}
+
+/* ---------- اللعب ---------- */
+function startGame(){
+  const deckId = UI.deckId || "shadow";
+  const foeDeckId = UI.foeDeckId || DECKS.find(d=>d.id!==deckId).id;
+  const deckA = DECKS.find(d=>d.id===deckId).list;
+  const deckB = DECKS.find(d=>d.id===foeDeckId).list;
+  GS.mode = UI.mode || "ai";
+  GS.diff = UI.diff || "normal";
+  GS.speed = 1;
+  newState(deckA, deckB, GS.mode, GS.diff);
+  UI.sel=null; UI.targetReq=null; UI.tribute=null;
+  $("#menu").classList.remove("on");
+  $("#result").classList.remove("on");
+  $("#duel").classList.add("on");
+  requestAnimationFrame(()=>{ fit(); render(); setTimeout(()=>fit(),120); });
+  beginTurn();
+}
+
+H.render = ()=>{ if($("#duel").classList.contains("on")) render(); };
+H.log = ()=>renderLog();
+H.hint = t=>setHint(t);
+H.sfx = t=>beep(t);
+H.askChoice = askChoice;
+H.askTarget = askTarget;
+H.floatLP = (pl, txt, color)=>{
+  const idx = GS.st.players.indexOf(pl);
+  const side = idx===0?"me":"opp";
+  const hud = document.querySelector(`.hud[data-side="${side}"] .lpnum`);
+  if(!hud) return;
+  const f = el("div","float", txt);
+  f.style.color = color;
+  const r = hud.getBoundingClientRect();
+  const host = $("#duel");
+  f.style.left = (r.left - host.getBoundingClientRect().left) + "px";
+  f.style.top = (r.top - host.getBoundingClientRect().top) + "px";
+  host.appendChild(f);
+  setTimeout(()=>f.remove(), 1000);
+};
+H.onGameOver = (winnerIdx, reason)=>{
+  const win = GS.st.players[winnerIdx];
+  const me = GS.st.players[0];
+  const title = (GS.mode==="2p") ? `${win.name} فاز!` : (winnerIdx===0 ? "فزت!" : "خسرت");
+  const sheet = $("#result .sheet");
+  sheet.querySelector(".big").textContent = title;
+  sheet.querySelector(".why").textContent = reason;
+  sheet.querySelector(".det").innerHTML =
+    `<div class="kv"><span>الدور</span><b>${GS.st.turn}</b></div>
+     <div class="kv"><span>نقاط حياتك</span><b>${me.lp}</b></div>
+     <div class="kv"><span>نقاط حياة الخصم</span><b>${GS.st.players[1].lp}</b></div>`;
+  $("#result").classList.add("on");
+};
+
+/* ---------- تشغيل الواجهة ---------- */
+function initMenu(){
+  const deckBox = $("#deck-opts");
+  DECKS.forEach((d,i)=>{
+    const o = el("div","opt"+(i===0?" sel":""), `<div class="t">${d.name}</div><div class="d">${d.desc}</div>`);
+    o.dataset.id = d.id;
+    o.addEventListener("click", ()=>{
+      UI.deckId = d.id;
+      $$("#deck-opts .opt").forEach(x=>x.classList.remove("sel"));
+      o.classList.add("sel");
+      beep("set");
+    });
+    deckBox.appendChild(o);
+  });
+  UI.deckId = DECKS[0].id;
+
+  const modeBox = $("#mode-opts");
+  [["ai","ضد الكمبيوتر","العب ضد خصم آلي بثلاث مستويات"],
+   ["2p","لاعبان","دور بدور على نفس الجهاز"]].forEach(([id,t,d],i)=>{
+    const o = el("div","opt"+(i===0?" sel":""), `<div class="t">${t}</div><div class="d">${d}</div>`);
+    o.addEventListener("click", ()=>{
+      UI.mode = id;
+      $$("#mode-opts .opt").forEach(x=>x.classList.remove("sel"));
+      o.classList.add("sel");
+      $("#diff-wrap").style.display = id==="ai" ? "" : "none";
+      beep("set");
+    });
+    modeBox.appendChild(o);
+  });
+  UI.mode = "ai";
+
+  const diffBox = $("#diff-opts");
+  [["easy","سهل","خصم يلعب ببطء وأخطاء"],
+   ["normal","متوسط","خصم منطقي"],
+   ["hard","صعب","خصم يستغل كل فرصة"]].forEach(([id,t,d],i)=>{
+    const o = el("div","opt"+(i===1?" sel":""), `<div class="t">${t}</div><div class="d">${d}</div>`);
+    o.addEventListener("click", ()=>{
+      UI.diff = id;
+      $$("#diff-opts .opt").forEach(x=>x.classList.remove("sel"));
+      o.classList.add("sel");
+      beep("set");
+    });
+    diffBox.appendChild(o);
+  });
+  UI.diff = "normal";
+
+  $("#start").addEventListener("click", ()=>{ try{ startGame(); }catch(e){ showError(e); } });
+  $("#help-btn").addEventListener("click", ()=>$("#help").classList.add("on"));
+  $("#help-close").addEventListener("click", ()=>$("#help").classList.remove("on"));
+  $("#duel-help").addEventListener("click", ()=>$("#help").classList.add("on"));
+  $("#again").addEventListener("click", ()=>{
+    $("#result").classList.remove("on");
+    $("#duel").classList.remove("on");
+    $("#menu").classList.add("on");
+  });
+  $("#fs").addEventListener("click", toggleFS);
+  $("#snd").addEventListener("click", ()=>{
+    UI.sound = !UI.sound;
+    $("#snd").textContent = UI.sound ? "🔊" : "🔇";
+  });
+  $("#zoom").addEventListener("click", ()=>$("#zoom").classList.remove("on"));
+  $("#menu-btn").addEventListener("click", ()=>{
+    $("#duel").classList.remove("on");
+    $("#menu").classList.add("on");
+    $("#result").classList.remove("on");
+  });
+}
+
+function toggleFS(){
+  const d = document.documentElement;
+  if(!document.fullscreenElement){
+    (d.requestFullscreen||d.webkitRequestFullscreen||function(){}).call(d).catch(()=>{});
+  } else {
+    (document.exitFullscreen||document.webkitExitFullscreen||function(){}).call(document);
+  }
+}
+
+function initBoard(){
+  // بناء الأماكن
+  const build = (side, half)=>{
+    const stRow = half.querySelector(".strow");
+    const monRow = half.querySelector(".monrow");
+    for(let i=0;i<5;i++){
+      const s = el("div","slot");
+      s.dataset.side = side; s.dataset.type="mon"; s.dataset.zi=i;
+      s.addEventListener("click", ()=>onSlotClick(side,"mon",i));
+      monRow.appendChild(s);
+    }
+    for(let i=0;i<5;i++){
+      const s = el("div","slot");
+      s.dataset.side = side; s.dataset.type="spl"; s.dataset.zi=i;
+      s.addEventListener("click", ()=>onSlotClick(side,"spl",i));
+      stRow.appendChild(s);
+    }
+    const f = el("div","slot fs");
+    f.dataset.side = side; f.dataset.type="fs";
+    f.addEventListener("click", ()=>{
+      const pl = GS.st.players[side==="me"?0:1];
+      if(pl.field) showZoom(pl.field.card);
+    });
+    stRow.appendChild(f);
+  };
+  build("opp", $(".half.opp"));
+  build("me", $(".half.me"));
+}
+
+function showError(e){
+  console.error(e);
+  setHint("حدث خطأ غير متوقع — اضغط ☰ ثم ابدأ من جديد");
+}
+
+document.addEventListener("DOMContentLoaded", ()=>{
+  initMenu();
+  initBoard();
+  fit();
+  window.addEventListener("resize", ()=>{ fit(); render(); });
+  window.addEventListener("orientationchange", ()=>setTimeout(()=>{ fit(); render(); },250));
+  document.addEventListener("fullscreenchange", ()=>setTimeout(()=>{ fit(); render(); },200));
+  // منع تكبير الدبل تاتش
+  let lastTap = 0;
+  document.addEventListener("touchend", e=>{
+    const now = Date.now();
+    if(now-lastTap < 300 && e.target.closest(".card")) e.preventDefault();
+    lastTap = now;
+  }, {passive:false});
+});
+</script></body></html>
