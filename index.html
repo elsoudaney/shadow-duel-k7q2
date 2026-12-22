@@ -86,6 +86,27 @@ body{touch-action:manipulation}
   color:var(--gold);font-size:13px;font-weight:800;cursor:pointer;display:grid;place-items:center;flex:0 0 auto}
 .iconbtn:hover{background:rgba(227,189,114,.15)}
 
+.playfield{position:relative;z-index:1;flex:1 1 auto;min-height:0;display:flex;gap:6px;padding:0 2px}
+.pane{display:none;flex-direction:column;min-width:0;overflow:hidden}
+.pane h4{margin:0 0 6px;font-size:11px;font-weight:800;letter-spacing:.4px;color:var(--gold);
+  border-bottom:1px solid var(--line);padding-bottom:5px}
+.pane-card{align-items:center}
+.pane-card .cpv{width:min(100%,270px);aspect-ratio:.69;position:relative;flex:0 0 auto;
+  border-radius:10px;overflow:hidden;box-shadow:0 10px 30px rgba(0,0,0,.6);border:1px solid var(--line)}
+.pane-card .cdesc{margin-top:10px;max-width:330px;font-size:12px;line-height:1.6;color:#ded5e8;text-align:center;
+  overflow-y:auto;max-height:38%;padding:0 4px}
+.pane-card .cdesc b{color:var(--gold2)}
+.loglist{flex:1;overflow-y:auto;max-width:420px;font-size:11.5px;line-height:1.5;color:#cfc4dd;display:flex;flex-direction:column-reverse;gap:3px}
+.loglist div{padding:3px 7px;border-right:2px solid rgba(227,189,114,.22);border-radius:4px;background:rgba(255,255,255,.025)}
+.loglist div.hl{border-right-color:var(--gold);color:#fff3d6;background:rgba(227,189,114,.07)}
+.loglist div.bad{border-right-color:var(--red);color:#ffc9c5;background:rgba(224,87,79,.06)}
+@media (min-width:1100px){
+  .pane{display:flex;flex:1 1 0;padding:8px 8px 4px;align-items:center}
+  .pane h4{width:100%;max-width:420px;text-align:center}
+  .playfield .arena{flex:0 0 auto}
+  .pane-log{border-right:1px solid rgba(227,189,114,.12)}
+  .pane-card{border-left:1px solid rgba(227,189,114,.12)}
+}
 .arena{position:relative;z-index:1;flex:1 1 auto;min-height:0;display:flex;align-items:stretch;justify-content:center;
   padding:2px 3px;gap:2px;overflow:hidden}
 .arena:before{content:"";position:absolute;left:50%;top:50%;width:min(94vw,78vh);aspect-ratio:1;
@@ -121,6 +142,13 @@ body{touch-action:manipulation}
   background:radial-gradient(70% 60% at 50% 40%,rgba(120,90,190,.10),rgba(255,255,255,.015));
   transition:border-color .15s,box-shadow .15s}
 .slot.fs{width:calc(var(--cw)*.78)}
+.slot.drop{border-color:rgba(84,196,139,.9);background:rgba(84,196,139,.07);
+  box-shadow:0 0 0 1px rgba(84,196,139,.45) inset,0 0 20px rgba(84,196,139,.28)}
+.slot.drop.hover{background:rgba(84,196,139,.18);border-color:#8ef0b6;
+  box-shadow:0 0 0 2px rgba(142,240,182,.6) inset,0 0 26px rgba(84,196,139,.45)}
+.dragghost{position:fixed;left:0;top:0;transform:translate(-50%,-50%) rotate(-4deg) scale(1.06);z-index:95;
+  pointer-events:none;border-radius:8px;overflow:hidden;box-shadow:0 18px 44px rgba(0,0,0,.7)}
+.dragghost .card{position:absolute;inset:0}
 .slot.valid{border-color:rgba(84,196,139,.75);box-shadow:0 0 0 1px rgba(84,196,139,.35) inset,0 0 14px rgba(84,196,139,.25);cursor:pointer}
 .slot.hover{border-color:var(--gold);box-shadow:0 0 0 1px var(--gold) inset,0 0 16px rgba(227,189,114,.3)}
 
@@ -173,6 +201,7 @@ body{touch-action:manipulation}
 .hand{display:flex;justify-content:center;align-items:flex-end;gap:0;height:calc(var(--hcw)*1.45);
   position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-top:2px}
 .hand::-webkit-scrollbar{display:none}
+.hand .card{touch-action:pan-x}
 .hand .card{position:relative;width:var(--hcw);height:calc(var(--hcw)*1.45);flex:0 0 auto;
   margin-left:calc(var(--hcw)*-.30)}
 .hand .card:first-child{margin-left:0}
@@ -276,6 +305,12 @@ body{touch-action:manipulation}
       <button class="iconbtn" id="menu-btn" title="القائمة">☰</button>
     </header>
 
+    <div class="playfield">
+    <aside class="pane pane-card">
+      <h4>الكارت</h4>
+      <div class="cpv" id="cpv"></div>
+      <div class="cdesc" id="cdesc"></div>
+    </aside>
     <div class="arena">
       <div class="board">
         <div class="half opp">
@@ -298,6 +333,11 @@ body{touch-action:manipulation}
           <div class="pile" data-side="me" data-pile="gy">مقبرة<span class="n">0</span></div>
         </div>
       </div>
+    </div>
+    <aside class="pane pane-log">
+      <h4>سجل المباراة</h4>
+      <div class="loglist" id="loglist"></div>
+    </aside>
     </div>
 
     <header class="hud bottom" data-side="me">
@@ -1803,12 +1843,167 @@ function cardHTML(card, o){
     <div class="name">${esc(card.n)}</div>${stats}${buff}</div>`;
 }
 
+/* ---------- الضغط المطول يفتح التفاصيل ---------- */
+function attachLongPress(el, getCard){
+  let timer=null, fired=false;
+  const start = ()=>{
+    if(!getCard()) return;
+    fired = false;
+    clearTimeout(timer);
+    timer = setTimeout(()=>{
+      const c = getCard();
+      if(!c) return;
+      fired = true;
+      UI.suppressClick = true;
+      setTimeout(()=>{ UI.suppressClick = false; }, 700);
+      showZoom(c);
+    }, 430);
+  };
+  const cancel = ()=>{ clearTimeout(timer); };
+  el.addEventListener("touchstart", start, {passive:true});
+  el.addEventListener("touchend", cancel);
+  el.addEventListener("touchmove", cancel);
+  el.addEventListener("touchcancel", cancel);
+  el.addEventListener("mousedown", e=>{ if(e.button===0) start(); });
+  el.addEventListener("mouseup", cancel);
+  el.addEventListener("mouseleave", cancel);
+  el.addEventListener("contextmenu", e=>{ if(fired){ e.preventDefault(); fired=false; } });
+}
+document.addEventListener("click", e=>{
+  if(UI.suppressClick){
+    e.stopPropagation(); e.preventDefault();
+    UI.suppressClick = false;
+  }
+}, true);
+
+/* ---------- سحب الكارت من اليد إلى الملعب ---------- */
+function legalDropZones(card, pl){
+  const out = [];
+  if(card.type==="monster"){
+    if(pl.normalUsed) return out;
+    if(tributesNeeded(card.lvl) > monsterCount(pl)) return out;
+    pl.monsters.forEach((m,i)=>{ if(!m) out.push({side:"me", type:"mon", zi:i}); });
+  } else if(card.type==="trap"){
+    pl.spells.forEach((z,i)=>{ if(!z) out.push({side:"me", type:"spl", zi:i}); });
+  } else {
+    if(card.eff==="fieldAtk") out.push({side:"me", type:"fs", zi:0});
+    pl.spells.forEach((z,i)=>{ if(!z) out.push({side:"me", type:"spl", zi:i}); });
+  }
+  return out;
+}
+
+function slotEl(z){
+  if(z.type==="fs") return document.querySelector('.slot[data-side="me"][data-type="fs"]');
+  return document.querySelector('.slot[data-side="'+z.side+'"][data-type="'+z.type+'"][data-zi="'+z.zi+'"]');
+}
+
+function wireHandCard(el, idx, pl, interactive){
+  let timer=null, sx=0, sy=0, dragging=false, ghost=null, zones=[], hovered=null, done=false;
+
+  const clearHL = ()=>{ document.querySelectorAll(".slot.drop").forEach(x=>x.classList.remove("drop","hover")); };
+
+  const startDrag = ()=>{
+    const card = pl.hand[idx];
+    if(!card) return;
+    zones = legalDropZones(card, pl);
+    if(!zones.length){ setHint("لا توجد خانة مناسبة لهذا الكارت الآن"); return; }
+    ghost = el2("div","dragghost", cardHTML(card,{}));
+    document.body.appendChild(ghost);
+    ghost.style.width = getComputedStyle(el).width;
+    ghost.style.height = getComputedStyle(el).height;
+    zones.forEach(z=>{ const sl = slotEl(z); if(sl) sl.classList.add("drop"); });
+    setHint("أفلت الكارت في خانة مضيئة");
+    H.sfx && H.sfx("set");
+  };
+  const el2 = (t,c,h)=>{ const d=document.createElement(t); d.className=c; d.innerHTML=h; return d; };
+
+  const moveGhost = ev=>{
+    if(!ghost) return;
+    ghost.style.left = ev.clientX+"px";
+    ghost.style.top = ev.clientY+"px";
+    const under = document.elementFromPoint(ev.clientX, ev.clientY);
+    const slot = under && under.closest ? under.closest(".slot") : null;
+    if(hovered && hovered!==slot) hovered.classList.remove("hover");
+    hovered = slot && slot.classList.contains("drop") ? slot : null;
+    if(hovered) hovered.classList.add("hover");
+  };
+
+  const endDrag = ev=>{
+    const under = ev ? document.elementFromPoint(ev.clientX, ev.clientY) : null;
+    const slot = under && under.closest ? under.closest(".slot") : null;
+    const legal = !!(slot && slot.classList.contains("drop"));
+    if(ghost){ ghost.remove(); ghost=null; }
+    clearHL();
+    hovered = null;
+    if(!legal){ setHint("أُلغيت — مافيش خانة صالحة"); return; }
+    const side = slot.dataset.side, type = slot.dataset.type, zi = +slot.dataset.zi;
+    const card = pl.hand[idx];
+    if(!card) return;
+    if(type==="mon"){
+      const need = tributesNeeded(card.lvl);
+      if(need>0){ beginSummon(idx, false); }
+      else { finishSummon(idx, zi, [], false); }
+    } else if(card.type==="trap"){
+      setSpellTrap(pl, idx, zi).then(()=>{ UI.sel=null; render(); });
+    } else {
+      activateSpell(pl, idx, zi).then(()=>{ UI.sel=null; render(); });
+    }
+    UI.suppressClick = true;
+    setTimeout(()=>{ UI.suppressClick=false; }, 700);
+  };
+
+  const onDown = ev=>{
+    if(ev.button!==undefined && ev.button>0) return;
+    sx = ev.clientX; sy = ev.clientY; done=false; dragging=false;
+    clearTimeout(timer);
+    timer = setTimeout(()=>{
+      if(dragging) return;
+      done = true;
+      UI.suppressClick = true;
+      setTimeout(()=>{ UI.suppressClick=false; }, 700);
+      showZoom(pl.hand[idx]);
+    }, 430);
+  };
+  const onMove = ev=>{
+    if(done) return;
+    if(!dragging){
+      if(!interactive) return;
+      if(Math.hypot(ev.clientX-sx, ev.clientY-sy) < 9) return;
+      dragging = true;
+      clearTimeout(timer);
+      startDrag();
+      if(!ghost){ dragging=false; return; }
+    }
+    if(ev.cancelable) ev.preventDefault();
+    moveGhost(ev);
+  };
+  const onUp = ev=>{
+    clearTimeout(timer);
+    if(dragging){ dragging=false; endDrag(ev); done=true; }
+    else if(!done && interactive){ onHandClick(idx); done=true; }
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onUp);
+  };
+  el.addEventListener("pointerdown", ev=>{
+    onDown(ev);
+    window.addEventListener("pointermove", onMove, {passive:false});
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  });
+  el.addEventListener("contextmenu", ev=>{ if(done) ev.preventDefault(); });
+}
+
 /* ---------- مقاس الشاشة ---------- */
 function fit(){
   const arena = $(".arena");
   if(!arena) return;
   const root = document.documentElement;
-  const W = arena.clientWidth, H = arena.clientHeight;
+  const pf = $(".playfield");
+  const panesOn = window.matchMedia("(min-width:1100px)").matches;
+  const paneMin = panesOn ? 400 : 0;
+  const W = (pf ? pf.clientWidth : arena.clientWidth) - paneMin - (panesOn?14:0);
+  const H = arena.clientHeight;
   const sideW = Math.max(24, Math.min(46, W*0.072));
   const gap = W<480 ? 4 : (W<760? 5 : 7);
   root.style.setProperty("--sidew", sideW+"px");
@@ -1925,9 +2120,37 @@ function renderHand(){
     card.dataset.hand = i;
     if(owner===s.active && !s.over && !P(s.active).isAI) card.classList.add("act");
     if(UI.sel && UI.sel.kind==="hand" && UI.sel.idx===i) card.classList.add("sel");
-    card.addEventListener("click", ()=>onHandClick(i));
+    wireHandCard(card, i, pl, owner===s.active && !s.over && !P(s.active).isAI);
     zone.appendChild(card);
   });
+}
+
+function renderPanes(){
+  const cpv = $("#cpv"), cdesc = $("#cdesc"), list = $("#loglist");
+  if(list){
+    list.innerHTML = GS.st.log.map(l=>`<div class="${l.cls||""}">${esc(l.msg)}</div>`).join("");
+  }
+  if(!cpv) return;
+  const s = GS.st;
+  let card = null;
+  if(UI.sel){
+    const pl = s.players[s.active];
+    if(UI.sel.kind==="hand") card = pl.hand[UI.sel.idx]||null;
+    else if(UI.sel.kind==="mon"){ const m = pl.monsters[UI.sel.zi]; card = (m && !m.faceDown) ? m.card : null; }
+    else if(UI.sel.kind==="spl"){ const z = pl.spells[UI.sel.zi]; card = (z && !z.faceDown) ? z.card : null; }
+  }
+  if(card) UI.paneCard = card;
+  const c = card || UI.paneCard;
+  if(!c){
+    cpv.innerHTML = "";
+    cdesc.innerHTML = '<span style="color:var(--dim)">اضغط على أي كارت في يدك أو على الملعب لعرض تفاصيله هنا.</span>';
+    return;
+  }
+  cpv.innerHTML = cardHTML(c,{});
+  const meta = c.type==="monster"
+    ? `مستوى ${c.lvl} · ${ATTR[c.attr]||""} · هجوم ${c.atk} / دفاع ${c.def}` + (c.lvl>4?`<br><span style="color:var(--gold)">يحتاج ${tributesNeeded(c.lvl)} تضحية</span>`:"")
+    : (c.type==="spell" ? `تعليم · ${c.sub||""}` : "فخ");
+  cdesc.innerHTML = `<b>${esc(c.n)}</b><br><span style="color:var(--dim);font-size:11px">${esc(c.e||"")}</span><br><br>${meta}<br><br>${esc(c.desc||"")}`;
 }
 
 function renderLog(){
@@ -2067,7 +2290,7 @@ function render(){
   if(!GS.st) return;
   fit();
   renderSide(0); renderSide(1);
-  renderHUD(); renderHand(); renderActions(); renderLog();
+  renderHUD(); renderHand(); renderActions(); renderLog(); renderPanes();
   // علامات الأهداف
   if(UI.targetReq){
     UI.targetReq.cands.forEach(c=>{
@@ -2483,16 +2706,31 @@ function initBoard(){
   const build = (side, half)=>{
     const stRow = half.querySelector(".strow");
     const monRow = half.querySelector(".monrow");
+    const plIdx = side==="me" ? 0 : 1;
     for(let i=0;i<5;i++){
       const s = el("div","slot");
       s.dataset.side = side; s.dataset.type="mon"; s.dataset.zi=i;
       s.addEventListener("click", ()=>onSlotClick(side,"mon",i));
+      attachLongPress(s, ()=>{
+        if(!GS.st) return null;
+        const m = GS.st.players[plIdx].monsters[i];
+        if(!m) return null;
+        if(m.faceDown) return plIdx===0 ? m.card : null;
+        return m.card;
+      });
       monRow.appendChild(s);
     }
     for(let i=0;i<5;i++){
       const s = el("div","slot");
       s.dataset.side = side; s.dataset.type="spl"; s.dataset.zi=i;
       s.addEventListener("click", ()=>onSlotClick(side,"spl",i));
+      attachLongPress(s, ()=>{
+        if(!GS.st) return null;
+        const z = GS.st.players[plIdx].spells[i];
+        if(!z) return null;
+        if(z.faceDown) return plIdx===0 ? z.card : null;
+        return z.card;
+      });
       stRow.appendChild(s);
     }
     const f = el("div","slot fs");
