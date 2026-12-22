@@ -253,6 +253,27 @@ body{touch-action:manipulation}
   animation:floatup 1s ease-out forwards;text-shadow:0 2px 6px #000}
 @keyframes floatup{to{transform:translateY(-34px);opacity:0}}
 
+/* ---------- بطاقة اللعب المنبثقة ---------- */
+#playpop{position:absolute;left:50%;top:45%;transform:translate(-50%,-50%) scale(.82);z-index:88;
+  pointer-events:none;opacity:0;transition:opacity .16s ease,transform .16s ease;
+  display:flex;flex-direction:column;align-items:center;gap:7px}
+#playpop.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+#playpop .popcard{width:min(46vw,190px);aspect-ratio:.69;position:relative;border-radius:10px;overflow:hidden;
+  box-shadow:0 22px 54px rgba(0,0,0,.8),0 0 0 1px rgba(227,189,114,.55),0 0 34px rgba(227,189,114,.22)}
+#playpop .popcard .card{position:absolute;inset:0}
+#playpop .poplabel{font-size:12px;font-weight:800;color:var(--gold2);background:rgba(8,6,14,.85);
+  border:1px solid var(--line);border-radius:20px;padding:2px 13px}
+
+/* ---------- لوحة التفاصيل الصغيرة على الجنب ---------- */
+#miniDock{position:absolute;right:3px;top:50%;transform:translateY(-50%);z-index:42;
+  width:calc(var(--cw)*.72);display:none;flex-direction:column;align-items:center;gap:2px;cursor:pointer}
+#miniDock.on{display:flex}
+#miniDock .mini{position:relative;width:100%;aspect-ratio:.69;border-radius:6px;overflow:hidden;
+  border:1px solid var(--line);box-shadow:0 8px 20px rgba(0,0,0,.65)}
+#miniDock .mini .card{position:absolute;inset:0}
+#miniDock .cap{font-size:8px;line-height:1.1;color:var(--gold);text-align:center}
+@media (min-width:1100px){#miniDock{display:none!important}}
+
 /* ---------- النتيجة ---------- */
 #result .sheet{max-width:380px;text-align:center}
 #result .big{font-size:24px;font-weight:800;margin:4px 0 8px}
@@ -323,6 +344,8 @@ body{touch-action:manipulation}
           <div class="row strow"></div>
         </div>
       </div>
+      <div id="miniDock"></div>
+      <div id="playpop"></div>
       <div class="pilescol">
         <div class="pgroup">
           <div class="pile" data-side="opp" data-pile="gy">مقبرة<span class="n">0</span></div>
@@ -995,6 +1018,7 @@ async function summonMonster(pl, handIdx, zoneIdx, tributes){
   pl.normalUsed = true;
   log(`${pl.name} استدعى ${card.n}${need?` (${need} تضحية)`:""}`, "hl");
   H.sfx("summon");
+  H.showPlay && H.showPlay(card, "استدعاء", false, pl);
   H.render();
   await afterSummon(pl, zoneIdx);
   return true;
@@ -1019,6 +1043,7 @@ async function setMonster(pl, handIdx, zoneIdx, tributes){
   pl.normalUsed = true;
   log(`${pl.name} وضع وحشاً في وضع الدفاع مقلوباً${need?` (${need} تضحية)`:""}`, "hl");
   H.sfx("set");
+  H.showPlay && H.showPlay(card, "وضع دفاع مقلوب", true, pl);
   H.render();
   return true;
 }
@@ -1087,6 +1112,7 @@ async function activateSpell(pl, handIdx, zoneIdx){
   pl.hand.splice(handIdx,1);
   log(`${pl.name} فعّل تعليم: ${card.n}`, "hl");
   H.sfx("spell");
+  H.showPlay && H.showPlay(card, "تعليم", false, pl);
 
   if(card.eff==="fieldAtk"){
     if(pl.field){ pl.gy.push(pl.field.card); log(`تعاليم الميدان القديمة ← المقبرة`, null); }
@@ -1178,6 +1204,7 @@ async function setSpellTrap(pl, handIdx, zoneIdx){
   pl.spells[zoneIdx] = { card, faceDown:true, setTurn:st().turn, equipTarget:null };
   log(`${pl.name} وضع كارتاً مقلوباً`, null);
   H.sfx("set");
+  H.showPlay && H.showPlay(card, "وضع مقلوب", true, pl);
   H.render();
   return true;
 }
@@ -1193,6 +1220,7 @@ async function activateSet(pl, si){
   z.faceDown = false;
   log(`${pl.name} فعّل ${z.card.type==="trap"?"فخاً":"تعليماً"}: ${z.card.n}`, "hl");
   H.sfx("trap");
+  H.showPlay && H.showPlay(z.card, z.card.type==="trap"?"فخ":"تعليم", false, pl);
   if(z.card.type==="trap"){
     const card = z.card;
     pl.spells[si]=null; pl.gy.push(card);
@@ -1347,6 +1375,7 @@ async function trapWindow(defIdx, trigger, ctx){
     pl.spells[pick.si]=null; pl.gy.push(card);
     log(`${pl.name} فعّل فخاً: ${card.n}`, "hl");
     H.sfx("trap");
+    H.showPlay && H.showPlay(card, "فخ", false, pl);
     H.render();
     await H.sleep(220);
     const res = await resolveTrapEffect(card, pl, ctx);
@@ -1836,7 +1865,7 @@ function cardHTML(card, o){
     lvl = `<div class="lvl">${Array.from({length:Math.min(card.lvl,8)},()=>"<i></i>").join("")}</div>`;
   }
   const stats = card.type==="monster"
-    ? `<div class="stats"><span class="a">${a}</span><span class="d">${d}</span></div>`
+    ? `<div class="stats"><span class="a">هـ ${a}</span><span class="d">د ${d}</span></div>`
     : `<div class="stats"><span>${esc(card.sub||"")}</span></div>`;
   const buff = (o.buff? `<div class="buff">${o.buff}</div>`:"");
   return `<div class="${cls}">${lvl}<div class="art">${artSVG(card)}</div>
@@ -2125,10 +2154,35 @@ function renderHand(){
   });
 }
 
+H.showPlay = (card, label, faceDown, pl)=>{
+  UI.lastPlayed = card || null;
+  UI.lastPlayedFaceDown = !!faceDown;
+  if(card && !faceDown) UI.paneCard = card;
+  const box = $("#playpop");
+  if(box){
+    box.innerHTML = `<div class="popcard">${cardHTML(card,{faceDown:!!faceDown})}</div><div class="poplabel">${esc(label||"")}</div>`;
+    box.classList.add("on");
+    clearTimeout(UI.popTimer);
+    UI.popTimer = setTimeout(()=>box.classList.remove("on"), 560);
+  }
+  renderPanes();
+};
+
 function renderPanes(){
   const cpv = $("#cpv"), cdesc = $("#cdesc"), list = $("#loglist");
   if(list){
     list.innerHTML = GS.st.log.map(l=>`<div class="${l.cls||""}">${esc(l.msg)}</div>`).join("");
+  }
+  const dock = $("#miniDock");
+  if(dock){
+    const dc = UI.paneCard || (UI.lastPlayed && !UI.lastPlayedFaceDown ? UI.lastPlayed : null);
+    if(dc && !GS.st.over){
+      dock.classList.add("on");
+      dock.innerHTML = `<div class="mini">${cardHTML(dc,{})}</div><div class="cap">تفاصيل</div>`;
+      dock.onclick = ()=>showZoom(dc);
+    } else {
+      dock.classList.remove("on");
+    }
   }
   if(!cpv) return;
   const s = GS.st;
@@ -2148,7 +2202,7 @@ function renderPanes(){
   }
   cpv.innerHTML = cardHTML(c,{});
   const meta = c.type==="monster"
-    ? `مستوى ${c.lvl} · ${ATTR[c.attr]||""} · هجوم ${c.atk} / دفاع ${c.def}` + (c.lvl>4?`<br><span style="color:var(--gold)">يحتاج ${tributesNeeded(c.lvl)} تضحية</span>`:"")
+    ? `مستوى ${c.lvl} · ${ATTR[c.attr]||""} · هجوم (هـ) ${c.atk} · دفاع (د) ${c.def}` + (c.lvl>4?`<br><span style="color:var(--gold)">يحتاج ${tributesNeeded(c.lvl)} تضحية</span>`:"")
     : (c.type==="spell" ? `تعليم · ${c.sub||""}` : "فخ");
   cdesc.innerHTML = `<b>${esc(c.n)}</b><br><span style="color:var(--dim);font-size:11px">${esc(c.e||"")}</span><br><br>${meta}<br><br>${esc(c.desc||"")}`;
 }
@@ -2564,7 +2618,7 @@ function showZoom(card){
   const z = $("#zoom");
   z.querySelector(".big").innerHTML = cardHTML(card,{});
   const t = card.type==="monster"
-    ? `مستوى ${card.lvl} · ${ATTR[card.attr]||""} · هجوم ${card.atk} / دفاع ${card.def}${card.lvl>4?` · يحتاج ${tributesNeeded(card.lvl)} تضحية`:""}`
+    ? `مستوى ${card.lvl} · ${ATTR[card.attr]||""} · هجوم (هـ) ${card.atk} · دفاع (د) ${card.def}${card.lvl>4?` · يحتاج ${tributesNeeded(card.lvl)} تضحية`:""}`
     : (card.type==="spell"? "تعليم" : "فخ");
   z.querySelector(".desc").innerHTML = `<b style="color:var(--gold)">${esc(card.n)}</b><br>
     <span style="color:var(--dim);font-size:11px">${esc(card.e)}</span><br><br>
