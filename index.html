@@ -214,15 +214,19 @@ body{touch-action:manipulation}
 
 /* ---------- اليد ---------- */
 .handzone{flex:0 0 auto;position:relative;z-index:1;padding:2px 4px 4px;min-height:0}
-.hand{display:flex;justify-content:center;align-items:flex-end;gap:0;height:calc(var(--hcw)*1.45);
+.hand{display:flex;justify-content:space-evenly;align-items:flex-end;gap:0;height:calc(var(--hcw)*1.45);
   position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;padding-top:2px}
 .hand::-webkit-scrollbar{display:none}
 .hand .card{touch-action:pan-x}
 .hand .card{position:relative;width:var(--hcw);height:calc(var(--hcw)*1.45);flex:0 0 auto;
-  margin-left:calc(var(--hcw)*-.30)}
+  margin-left:calc(var(--hcw)*-.14)}
 .hand .card:first-child{margin-left:0}
 .hand .card.act:hover{transform:translateY(-14px) scale(1.06);z-index:20}
 .hand .card.sel{transform:translateY(-14px) scale(1.06);z-index:21}
+.phases{display:flex;gap:3px;flex:0 0 auto;align-items:center}
+.phases .ph{font-size:9px;color:var(--dim);border:1px solid rgba(227,189,114,.14);border-radius:9px;padding:1px 5px;white-space:nowrap}
+.phases .ph.past{color:#6b6180;border-color:rgba(255,255,255,.06)}
+.phases .ph.on{color:#1a1226;background:var(--gold);border-color:var(--gold);font-weight:700}
 .handempty{color:var(--dim);font-size:11px;align-self:center}
 
 /* ---------- شريط الأفعال ---------- */
@@ -363,7 +367,7 @@ body{touch-action:manipulation}
             <div class="pile" data-side="opp" data-pile="extra">إضافي<span class="n">0</span></div>
           </div>
         </div>
-      <div class="mid"><div class="lastlog" id="lastlog"></div><span class="phase-tag"></span></div>
+      <div class="mid"><div class="phases" id="phases"></div><div class="lastlog" id="lastlog"></div><span class="phase-tag"></span></div>
         <div class="half me">
           <div class="piles deckgroup">
             <div class="pile" data-side="me" data-pile="gy">مقبرة<span class="n">0</span></div>
@@ -922,6 +926,16 @@ const H = { /* hooks يملأها الـUI */
 
 const GS = { st:null, mode:"ai", diff:"normal", busy:false, paused:false, speed:1 };
 
+/* ---------- المراحل ---------- */
+const PHASES = ["draw","standby","main1","battle","main2","end"];
+const PHASE_AR = { draw:"السحب", standby:"الاستعداد", main1:"الرئيسية ١", battle:"القتال", main2:"الرئيسية ٢", end:"النهاية" };
+function isMainPhase(){ const p = GS.st && GS.st.phase; return p==="main1" || p==="main2"; }
+function phaseGuard(pl){
+  if(pl && pl.isAI) return true;
+  if(isMainPhase()) return true;
+  H.hint("هذا الفعل مسموح في المرحلة الرئيسية فقط."); return false;
+}
+
 function mkPlayer(name, deckList, isAI){
   const deck = shuffle(deckList.map(id=>{
     const c = ALL[id]; return Object.assign({}, c, {uid:uid()});
@@ -999,9 +1013,16 @@ async function beginTurn(){
   } else {
     log("الدور الأول: لا سحب.", null);
   }
-  s.phase = "main";
+  // مرحلة الاستعداد
+  s.phase = "standby";
   H.render();
-  if(pl.isAI) aiTurn(); else H.hint("دورك: استدعِ، فعّل، أو اضرب.");
+  log("مرحلة الاستعداد.", null);
+  await H.sleep(pl.isAI? 220 : 320);
+  if(s.over) return;
+
+  s.phase = "main1";
+  H.render();
+  if(pl.isAI) aiTurn(); else H.hint("المرحلة الرئيسية ١: استدعِ، فعّل، أو انتقل للقتال.");
 }
 
 async function drawCard(pl, n){
@@ -1026,6 +1047,7 @@ async function summonMonster(pl, handIdx, zoneIdx, tributes){
   const s = st();
   const card = pl.hand[handIdx];
   if(!card || card.type!=="monster") return false;
+  if(!phaseGuard(pl)) return false;
   const need = tributesNeeded(card.lvl);
   if(pl.normalUsed) { H.hint("استخدمت استدعاءك الطبيعي هذا الدور."); return false; }
   if(need>0){
@@ -1051,6 +1073,7 @@ async function summonMonster(pl, handIdx, zoneIdx, tributes){
 async function setMonster(pl, handIdx, zoneIdx, tributes){
   const card = pl.hand[handIdx];
   if(!card || card.type!=="monster") return false;
+  if(!phaseGuard(pl)) return false;
   const need = tributesNeeded(card.lvl);
   if(pl.normalUsed) { H.hint("استخدمت استدعاءك الطبيعي هذا الدور."); return false; }
   if(need>0){
@@ -1121,6 +1144,7 @@ async function activateSpell(pl, handIdx, zoneIdx){
   const s = st();
   const card = pl.hand[handIdx];
   if(!card || card.type!=="spell") return false;
+  if(!phaseGuard(pl)) return false;
 
   // فرصة فخ "صرخة التحذير" عند تعليم عادي
   if(card.sub==="عادية"){
@@ -1223,6 +1247,7 @@ async function resolveSpell(card, pl){
 async function setSpellTrap(pl, handIdx, zoneIdx){
   const card = pl.hand[handIdx];
   if(!card || card.type==="monster") return false;
+  if(!phaseGuard(pl)) return false;
   if(zoneIdx<0){ H.hint("لا توجد مساحة تعاليم/فخاخ."); return false; }
   pl.hand.splice(handIdx,1);
   pl.spells[zoneIdx] = { card, faceDown:true, setTurn:st().turn, equipTarget:null };
@@ -1261,6 +1286,7 @@ async function activateSet(pl, si){
 
 /* ---------- تغيير الوضع ---------- */
 function canChangePos(pl, zi){
+  if(!pl.isAI && !isMainPhase()) return false;
   const m = pl.monsters[zi];
   if(!m || m.faceDown) return false;
   if(m.changed) return false;
@@ -1279,6 +1305,7 @@ async function changePos(pl, zi){
 
 /* ---------- المعركة ---------- */
 function canAttack(pl, zi){
+  if(!pl.isAI && st().phase!=="battle") return false;
   const m = pl.monsters[zi];
   if(!m || m.faceDown || m.pos!=="atk" || m.attacked) return false;
   return true;
@@ -1539,9 +1566,36 @@ async function endPhaseDiscard(){
   }
 }
 
+function canAdvancePhase(){
+  const s = st();
+  if(s.over) return false;
+  return s.phase==="main1" || s.phase==="battle" || s.phase==="main2";
+}
+async function nextPhase(){
+  const s = st();
+  if(s.over) return;
+  if(s.phase==="main1"){
+    s.phase = "battle";
+    log("← مرحلة القتال.", null);
+    H.hint("مرحلة القتال: اسحب وحشاً نحو وحش الخصم للهجوم.");
+    H.render(); H.sfx("set"); return;
+  }
+  if(s.phase==="battle"){
+    s.phase = "main2";
+    log("← المرحلة الرئيسية ٢.", null);
+    H.hint("المرحلة الرئيسية ٢: يمكنك الاستدعاء أو التفعيل ثم إنهاء الدور.");
+    H.render(); H.sfx("set"); return;
+  }
+  if(s.phase==="main2"){ await endTurn(); return; }
+}
+
 async function endTurn(){
   const s = st();
   if(s.over) return;
+  s.phase = "end";
+  H.render();
+  log("مرحلة النهاية.", null);
+  await H.sleep(220);
   await endPhaseDiscard();
   // نظّف التأثيرات المؤقتة
   s.players.forEach(pl=> pl.monsters.forEach(m=>{ if(m){ m.tempAtk=0; m.tempDef=0; } }));
@@ -1657,10 +1711,14 @@ async function aiTurn(){
   GS.busy = true;
   try{
     await H.sleep(aiPace());
+    s.phase = "main1"; H.render();
     await aiMainPhase(me);
     if(s.over) return;
+    s.phase = "battle"; H.render();
+    await H.sleep(aiPace());
     await aiBattlePhase(me);
     if(s.over) return;
+    s.phase = "main2"; H.render();
     await H.sleep(aiPace());
     await endTurn();
   } finally { GS.busy = false; }
@@ -2170,7 +2228,7 @@ function fit(){
   const gap = W<480 ? 4 : (W<760? 5 : 7);
   root.style.setProperty("--sidew", sideW+"px");
   root.style.setProperty("--gap", gap+"px");
-  const hcw = Math.min(W/5.05, 104);
+  const hcw = Math.min(W/4.35, 126);
   root.style.setProperty("--hcw", hcw+"px");
   const availW = W - sideW*2 - gap*4 - 8;
   const availH = H - 6;
@@ -2262,9 +2320,18 @@ function renderHUD(){
     hud.querySelector(".gy-n").textContent = pl.gy.length;
     hud.classList.toggle("active-turn", s.active===i && !s.over);
   });
-  const ph = {draw:"مرحلة السحب", standby:"مرحلة الاستعداد", main:"المرحلة الرئيسية", battle:"مرحلة القتال", end:"نهاية الدور"}[s.phase]||"";
+  const ph = PHASE_AR[s.phase]||"";
   const tag = $(".phase-tag");
   if(tag) tag.textContent = `دور ${s.turn} · ${s.players[s.active].name} · ${ph}`;
+  const strip = $("#phases");
+  if(strip){
+    const cur = PHASES.indexOf(s.phase);
+    strip.innerHTML = "";
+    PHASES.forEach((k,i)=>{
+      const d = el("span", "ph"+(i===cur?" on":"")+(i<cur?" past":""), PHASE_AR[k]);
+      strip.appendChild(d);
+    });
+  }
   const tb = $("#turnbadge");
   if(tb) tb.textContent = s.active===0 ? "دورك" : "دور الخصم";
 }
@@ -2391,16 +2458,17 @@ function renderActions(){
     bar.appendChild(x);
   }
   if(!sel){
-    if(s.phase==="main"){
-      add("إلى مرحلة القتال", ()=>goBattle(), "pri");
+    if(canAdvancePhase()){
+      const lbl = s.phase==="main1" ? "إلى مرحلة القتال" : (s.phase==="battle" ? "إلى الرئيسية ٢" : "إنهاء الدور");
+      add(lbl, ()=>{ nextPhase().catch(showError); }, "pri");
     }
-    add("إنهاء الدور", ()=>{ endTurn().catch(showError); }, s.phase==="battle"?"pri":"");
     return;
   }
 
   if(sel.kind==="hand"){
     const card = pl.hand[sel.idx];
     if(!card){ UI.sel=null; render(); return; }
+    if(!isMainPhase()){ add("تفاصيل", ()=>showZoom(card)); return; }
     if(card.type==="monster"){
       const need = tributesNeeded(card.lvl);
       const canSum = canNormalSummon(pl);
@@ -2490,7 +2558,13 @@ function render(){
   }
   const sNow = GS.st;
   if(!UI.targetReq && !UI.tribute && !UI.sel && !sNow.over && !sNow.players[sNow.active].isAI){
-    setHint(sNow.phase==="battle" ? "مرحلة القتال: اختر وحشاً ثم اضغط هجوم" : "دورك: اختر كارت من يدك أو اضغط إنهاء الدور");
+    const hints = {
+      draw:"مرحلة السحب…", standby:"مرحلة الاستعداد…",
+      main1:"المرحلة الرئيسية ١: استدعِ أو فعّل أو اسحب وحشاً للقتال",
+      battle:"مرحلة القتال: اسحب وحشك نحو وحش الخصم للهجوم",
+      main2:"المرحلة الرئيسية ٢: استدعِ أو فعّل، ثم أنهِ الدور",
+      end:"مرحلة النهاية…"};
+    setHint(hints[sNow.phase]||"");
   }
   if(UI.tribute){
     const side = (UI.tribute.side||0)===0 ? "me" : "opp";
