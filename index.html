@@ -297,6 +297,114 @@ body{touch-action:manipulation}
 /* ---------- النتيجة ---------- */
 #result .sheet{max-width:380px;text-align:center}
 #result .big{font-size:24px;font-weight:800;margin:4px 0 8px}
+
+
+/* ====== LAYOUT v2: مطابق لشاشة يوجي ====== */
+.topbar{position:absolute;top:3px;right:5px;z-index:45;display:flex;gap:4px}
+.playfield{display:grid;grid-template-columns:auto auto 1fr;gap:6px;padding:4px 4px 0;direction:ltr;
+  flex:1 1 auto;min-height:0;align-items:stretch}
+.rail{display:flex;flex-direction:column;gap:6px;width:clamp(150px,21vw,240px);min-height:0}
+.rail .hud{display:grid;grid-template-columns:auto 1fr;grid-template-areas:"em lp" "nm nm" "pi pi";
+  gap:4px 6px;padding:6px 7px;border:1px solid var(--line);border-radius:10px;
+  background:linear-gradient(180deg,rgba(26,20,42,.95),rgba(16,12,28,.92))}
+.rail .hud .emblem{grid-area:em;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;
+  color:var(--gold2);font-size:14px;background:radial-gradient(circle at 40% 32%,#3d2c70,#140f24);border:1px solid var(--line)}
+.rail .hud .lpbox{grid-area:lp;display:flex;flex-direction:column;justify-content:center;gap:3px;min-width:0}
+.rail .hud .lpnum{font-size:clamp(14px,2.2vw,19px);text-align:right}
+.rail .hud .pname{grid-area:nm;font-size:11px;color:var(--gold);text-align:center;letter-spacing:.3px}
+.rail .hud .pills{grid-area:pi;display:flex;gap:4px;justify-content:center;flex-wrap:wrap}
+.rail .hud .spacer{display:none}
+.rail .hud.active-turn{border-color:rgba(227,189,114,.75);box-shadow:0 0 0 1px rgba(227,189,114,.35) inset,0 0 18px rgba(227,189,114,.18)}
+.playfield .rail .pane-card{display:flex;flex:1 1 auto;flex-direction:column;min-height:0;padding:0;align-items:center}
+.rail .pane-card .cpv{height:56%;flex:0 0 auto;width:auto;max-width:100%;aspect-ratio:.69;margin:0 auto}
+.rail .pane-card .cdesc{margin-top:6px;max-width:100%;font-size:11.5px;text-align:right;flex:0 1 auto;max-height:44%}
+.phaserail{display:flex;flex-direction:column;justify-content:center;gap:5px;width:36px;min-height:0}
+.phaserail .ph{font-size:10px;font-weight:800;letter-spacing:.5px;color:var(--dim);border:1px solid rgba(227,189,114,.18);
+  border-radius:6px;padding:6px 0;text-align:center;background:rgba(255,255,255,.03);cursor:pointer;direction:ltr;transition:.15s}
+.phaserail .ph.past{color:#5f5674;border-color:rgba(255,255,255,.06)}
+.phaserail .ph.on{color:#20180a;background:linear-gradient(180deg,#f7e3b4,#e3bd72);border-color:var(--gold);
+  box-shadow:0 0 16px rgba(227,189,114,.4)}
+.playfield .arena{position:relative;flex:1 1 auto;display:flex;align-items:center;justify-content:center;min-width:0;padding:2px}
+.foehand{position:absolute;top:1px;left:50%;transform:translateX(-50%);display:flex;gap:2px;z-index:3;pointer-events:none;opacity:.85}
+.foehand i{display:block;width:15px;height:21px;border-radius:3px;background:linear-gradient(150deg,#3d2c70,#181026);
+  border:1px solid rgba(227,189,114,.28);box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.arena .actions{position:absolute;right:8px;bottom:8px;z-index:36;display:flex;gap:6px;justify-content:flex-end;
+  align-items:center;flex-wrap:wrap;max-width:72%;padding:5px 6px;border-radius:12px;
+  background:rgba(11,8,19,.86);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.55);min-height:0}
+.handzone{flex:0 0 auto;padding:0 4px 3px;direction:rtl;position:relative;z-index:2}
+.handzone .hint{font-size:11px;color:var(--dim);text-align:center;padding:2px 0 1px;min-height:15px}
+.pane-log{display:none;position:absolute;inset-block:0;right:0;width:min(340px,86vw);z-index:60;
+  background:rgba(9,7,16,.98);border-left:1px solid var(--line);padding:10px 10px 14px;flex-direction:column}
+.pane-log.on{display:flex}
+.pane-log h4{margin:0 0 8px}
+@media (max-width:900px){
+  .playfield{grid-template-columns:0 auto 1fr;gap:2px;padding:2px 2px 0}
+  .rail{position:absolute;left:0;top:0;bottom:0;width:0;z-index:25;pointer-events:none;justify-content:space-between;gap:0}
+  .rail .hud{width:94px;pointer-events:auto;margin:2px;padding:3px 5px;grid-template-columns:1fr;
+    grid-template-areas:"lp" "pi";background:rgba(13,10,22,.9);border-radius:8px}
+  .rail .hud .emblem,.rail .hud .pname{display:none}
+  .rail .hud .lpnum{font-size:12px;text-align:center}
+  .rail .hud .pill{padding:1px 4px;font-size:9px}
+  .playfield .rail .pane-card{display:none}
+  .phaserail{width:24px;gap:3px}
+  .phaserail .ph{font-size:8px;padding:5px 0;letter-spacing:0}
+  .foehand{display:none}
+  .arena .actions{max-width:86%;right:3px;bottom:3px;gap:4px;padding:4px}
+  .arena .actions .act-btn{font-size:11px;padding:6px 9px}
+  .topbar .iconbtn{width:23px;height:23px;font-size:11px}
+}
+
+
+/* ====== مناطق عريضة (شكل الملعب الأصلي) ====== */
+.slot{width:var(--cw);height:calc(var(--cw)*.88)}
+.slot.fs{width:calc(var(--cw)*.72);height:calc(var(--cw)*.88)}
+.slot .card{position:absolute;inset:auto;top:50%;left:50%;width:calc(var(--cw)*.60);height:calc(var(--cw)*.87);
+  transform:translate(-50%,-50%)}
+.slot .card.act:hover{transform:translate(-50%,-50%) translateY(-3px)}
+.slot .card.sel{transform:translate(-50%,-50%) translateY(-3px)}
+.slot .card.rot{transform:translate(-50%,-50%) rotate(90deg) scale(.94)}
+.slot .card.dead{animation:die .45s forwards}
+@keyframes die2{to{opacity:0}}
+
+#duel{overflow:hidden}
+@media (max-width:900px){
+  .slot{height:calc(var(--cw)*1.45)}
+  .slot.fs{height:calc(var(--cw)*1.45);width:calc(var(--cw)*.78)}
+  .slot .card{width:100%;height:100%}
+  .slot .card.act:hover{transform:translateY(-3px)}
+  .slot .card.sel{transform:translateY(-3px)}
+  .slot .card.rot{transform:rotate(90deg) scale(.69)}
+  .playfield .arena{padding-left:6px}
+}
+
+/* تثبيت أعمدة الشبكة وارتفاع الملعب */
+.playfield{grid-template-rows:minmax(0,1fr)}
+.playfield .rail{grid-column:1;grid-row:1}
+.playfield .phaserail{grid-column:2;grid-row:1}
+.playfield .arena{grid-column:3;grid-row:1;min-height:0}
+@media (max-width:900px){
+  .playfield{grid-template-columns:0 auto 1fr}
+  .playfield .phaserail{grid-column:2}
+  .playfield .arena{grid-column:3}
+}
+
+.playfield .arena .board{height:100%;max-height:100%}
+
+/* الهاتف: شريطا نقاط الحياة أعلى/أسفل الملعب بدل عمود على الجنب */
+@media (max-width:900px){
+  .playfield{position:relative;padding-top:26px;padding-bottom:26px}
+  .playfield .rail{position:absolute;left:0;right:0;top:0;bottom:0;width:auto;pointer-events:none}
+  .playfield .rail .hud{position:absolute;left:3px;right:3px;width:auto;display:flex;align-items:center;gap:6px;
+    padding:2px 7px;margin:0;grid-template-columns:none;grid-template-areas:none;background:rgba(13,10,22,.92)}
+  .playfield .rail .hud[data-side="opp"]{top:1px}
+  .playfield .rail .hud[data-side="me"]{bottom:1px}
+  .playfield .rail .hud .lpnum{font-size:13px;text-align:left;min-width:52px}
+  .playfield .rail .hud .lpbox{flex-direction:row;align-items:center;gap:7px;flex:1 1 auto}
+  .playfield .rail .hud .lpbar{width:70px}
+  .playfield .rail .hud .pills{justify-content:flex-end;flex-wrap:nowrap;flex:0 0 auto}
+}
+
+.rail .pane-card .cpv:empty{background:repeating-linear-gradient(45deg,rgba(227,189,114,.05) 0 6px,transparent 6px 12px);border:1px dashed rgba(227,189,114,.25)}
 </style>
 </head>
 <body>
@@ -331,84 +439,98 @@ body{touch-action:manipulation}
   <section id="duel" class="screen">
     <div class="bgfx"></div>
 
-    <header class="hud" data-side="opp">
-      <div class="pname">الخصم</div>
-      <div class="lpwrap">
-        <div class="lpnum">8000</div>
-        <div class="lpbar"><i style="width:100%"></i></div>
-      </div>
-      <div class="spacer"></div>
-      <div class="pill">يد <b class="hand-n">5</b></div>
-      <div class="pill">مجموعة <b class="deck-n">35</b></div>
-      <div class="pill">مقبرة <b class="gy-n">0</b></div>
+    <div class="topbar">
       <button class="iconbtn" id="duel-help" title="القواعد">!</button>
-      <button class="iconbtn" id="fs" title="ملء الشاشة">⛶</button>
-      <button class="iconbtn" id="menu-btn" title="القائمة">☰</button>
-    </header>
+      <button class="iconbtn" id="fs" title="ملء الشاشة">&#9974;</button>
+      <button class="iconbtn" id="snd" title="الصوت">&#128266;</button>
+      <button class="iconbtn" id="log-btn" title="السجل">&#8801;</button>
+      <button class="iconbtn" id="menu-btn" title="القائمة">&#9776;</button>
+    </div>
 
     <div class="playfield">
-    <aside class="pane pane-card">
-      <h4>الكارت</h4>
-      <div class="cpv" id="cpv"></div>
-      <div class="cdesc" id="cdesc"></div>
-    </aside>
-    <div class="arena">
-      <div class="board">
-        <div class="half opp">
-          <div class="piles deckgroup">
-            <div class="pile" data-side="opp" data-pile="deck">مجموعة<span class="n">0</span></div>
-            <div class="pile" data-side="opp" data-pile="gy">مقبرة<span class="n">0</span></div>
+      <div class="rail">
+        <header class="hud" data-side="opp">
+          <div class="emblem">&#9670;</div>
+          <div class="lpbox">
+            <div class="lpnum">8000</div>
+            <div class="lpbar"><i style="width:100%"></i></div>
           </div>
-          <div class="rows">
-            <div class="row strow"></div>
-            <div class="row monrow"></div>
+          <div class="pname">الخصم</div>
+          <div class="pills">
+            <span class="pill">يد <b class="hand-n">5</b></span>
+            <span class="pill">مجموعة <b class="deck-n">35</b></span>
+            <span class="pill">مقبرة <b class="gy-n">0</b></span>
           </div>
-          <div class="piles extragroup">
-            <div class="pile" data-side="opp" data-pile="extra">إضافي<span class="n">0</span></div>
-          </div>
-        </div>
-      <div class="mid"><div class="phases" id="phases"></div><div class="lastlog" id="lastlog"></div><span class="phase-tag"></span></div>
-        <div class="half me">
-          <div class="piles deckgroup">
-            <div class="pile" data-side="me" data-pile="gy">مقبرة<span class="n">0</span></div>
-            <div class="pile" data-side="me" data-pile="deck">مجموعة<span class="n">0</span></div>
-          </div>
-          <div class="rows">
-            <div class="row monrow"></div>
-            <div class="row strow"></div>
-          </div>
-          <div class="piles extragroup">
-            <div class="pile" data-side="me" data-pile="extra">إضافي<span class="n">0</span></div>
-          </div>
-        </div>
-      </div>
-      <div id="miniDock"></div>
-      <div id="playpop"></div>
-    </div>
-    <aside class="pane pane-log">
-      <h4>سجل المباراة</h4>
-      <div class="loglist" id="loglist"></div>
-    </aside>
-    </div>
+        </header>
 
-    <header class="hud bottom" data-side="me">
-      <div class="pname">أنت</div>
-      <div class="lpwrap">
-        <div class="lpnum">8000</div>
-        <div class="lpbar"><i style="width:100%"></i></div>
+        <aside class="pane pane-card">
+          <div class="cpv" id="cpv"></div>
+          <div class="cdesc" id="cdesc"></div>
+        </aside>
+
+        <header class="hud" data-side="me">
+          <div class="emblem">&#9670;</div>
+          <div class="lpbox">
+            <div class="lpnum">8000</div>
+            <div class="lpbar"><i style="width:100%"></i></div>
+          </div>
+          <div class="pname">أنت</div>
+          <div class="pills">
+            <span class="pill">يد <b class="hand-n">5</b></span>
+            <span class="pill">مجموعة <b class="deck-n">35</b></span>
+            <span class="pill">مقبرة <b class="gy-n">0</b></span>
+          </div>
+        </header>
       </div>
-      <div class="spacer"></div>
-      <div class="pill">يد <b class="hand-n">5</b></div>
-      <div class="pill">مجموعة <b class="deck-n">35</b></div>
-      <div class="pill">مقبرة <b class="gy-n">0</b></div>
-      <button class="iconbtn" id="snd" title="الصوت">🔊</button>
-    </header>
+
+      <div class="phaserail" id="phases"></div>
+
+      <div class="arena">
+        <div class="foehand" id="foehand"></div>
+        <div class="board">
+          <div class="half opp">
+            <div class="piles deckgroup">
+              <div class="pile" data-side="opp" data-pile="deck">مجموعة<span class="n">0</span></div>
+              <div class="pile" data-side="opp" data-pile="gy">مقبرة<span class="n">0</span></div>
+            </div>
+            <div class="rows">
+              <div class="row strow"></div>
+              <div class="row monrow"></div>
+            </div>
+            <div class="piles extragroup">
+              <div class="pile" data-side="opp" data-pile="extra">إضافي<span class="n">0</span></div>
+            </div>
+          </div>
+          <div class="mid"><div class="lastlog" id="lastlog"></div><span class="phase-tag"></span></div>
+          <div class="half me">
+            <div class="piles deckgroup">
+              <div class="pile" data-side="me" data-pile="gy">مقبرة<span class="n">0</span></div>
+              <div class="pile" data-side="me" data-pile="deck">مجموعة<span class="n">0</span></div>
+            </div>
+            <div class="rows">
+              <div class="row monrow"></div>
+              <div class="row strow"></div>
+            </div>
+            <div class="piles extragroup">
+              <div class="pile" data-side="me" data-pile="extra">إضافي<span class="n">0</span></div>
+            </div>
+          </div>
+        </div>
+        <div id="miniDock"></div>
+        <div id="playpop"></div>
+        <div class="actions" id="actions"></div>
+      </div>
+    </div>
 
     <footer class="handzone">
       <div class="hint" id="hint"></div>
       <div class="hand" id="hand"></div>
-      <div class="actions" id="actions"></div>
     </footer>
+
+    <aside class="pane pane-log" id="logpane">
+      <h4>سجل المباراة</h4>
+      <div class="loglist" id="loglist"></div>
+    </aside>
   </section>
 
   <!-- ============ نافذة عامة ============ -->
@@ -929,6 +1051,7 @@ const GS = { st:null, mode:"ai", diff:"normal", busy:false, paused:false, speed:
 /* ---------- المراحل ---------- */
 const PHASES = ["draw","standby","main1","battle","main2","end"];
 const PHASE_AR = { draw:"السحب", standby:"الاستعداد", main1:"الرئيسية ١", battle:"القتال", main2:"الرئيسية ٢", end:"النهاية" };
+const PHASE_ABBR = { draw:"DP", standby:"SP", main1:"M1", battle:"BP", main2:"M2", end:"EP" };
 function isMainPhase(){ const p = GS.st && GS.st.phase; return p==="main1" || p==="main2"; }
 function phaseGuard(pl){
   if(pl && pl.isAI) return true;
@@ -2219,24 +2342,25 @@ function fit(){
   const arena = $(".arena");
   if(!arena) return;
   const root = document.documentElement;
-  const pf = $(".playfield");
-  const panesOn = window.matchMedia("(min-width:1100px)").matches;
-  const paneMin = panesOn ? 400 : 0;
-  const W = (pf ? pf.clientWidth : arena.clientWidth) - paneMin - (panesOn?14:0);
-  const H = arena.clientHeight;
+  const W = arena.clientWidth - 6;
+  const H = arena.clientHeight - 24;
   const sideW = Math.max(24, Math.min(46, W*0.072));
   const gap = W<480 ? 4 : (W<760? 5 : 7);
   root.style.setProperty("--sidew", sideW+"px");
   root.style.setProperty("--gap", gap+"px");
-  const hcw = Math.min(W/4.35, 126);
+  const hz = $(".handzone");
+  const handW = (hz ? hz.clientWidth : W) - 10;
+  const hcw = Math.min(handW/4.35, 126);
   root.style.setProperty("--hcw", hcw+"px");
   const availW = W - sideW*2 - gap*4 - 8;
   const availH = H - 6;
   const midH = 24;
   const rowH = (availH - midH - gap*4)/4;
-  // الصف فيه 5 خانات + خانة الميدان (0.78 من العرض)
-  let cw = Math.min((availW - gap*5)/5.78, rowH/1.45);
-  cw = Math.max(34, Math.min(cw, 132));
+  const wide = window.matchMedia("(min-width:901px)").matches;
+  const ratio = wide ? 0.88 : 1.45;
+  const perRow = wide ? 5.72 : 5.78;
+  let cw = Math.min((availW - gap*5)/perRow, rowH/ratio);
+  cw = Math.max(30, Math.min(cw, wide?158:120));
   root.style.setProperty("--cw", cw+"px");
 }
 
@@ -2328,7 +2452,14 @@ function renderHUD(){
     const cur = PHASES.indexOf(s.phase);
     strip.innerHTML = "";
     PHASES.forEach((k,i)=>{
-      const d = el("span", "ph"+(i===cur?" on":"")+(i<cur?" past":""), PHASE_AR[k]);
+      const d = el("span", "ph"+(i===cur?" on":"")+(i<cur?" past":""), PHASE_ABBR[k]);
+      d.title = PHASE_AR[k];
+      if(i>cur && (s.phase==="main1"||s.phase==="battle"||s.phase==="main2") && !s.players[s.active].isAI){
+        d.addEventListener("click", async ()=>{
+          let guard = 0;
+          while(GS.st && PHASES.indexOf(GS.st.phase) < i && guard++ < 4 && canAdvancePhase()) await nextPhase();
+        });
+      }
       strip.appendChild(d);
     });
   }
@@ -2374,6 +2505,11 @@ function renderPanes(){
   const cpv = $("#cpv"), cdesc = $("#cdesc"), list = $("#loglist");
   if(list){
     list.innerHTML = GS.st.log.map(l=>`<div class="${l.cls||""}">${esc(l.msg)}</div>`).join("");
+  }
+  const fh = $("#foehand");
+  if(fh){
+    const n = GS.st.players[1-GS.st.active].hand.length;
+    fh.innerHTML = new Array(n).fill("<i></i>").join("");
   }
   const dock = $("#miniDock");
   if(dock){
@@ -2940,6 +3076,8 @@ function initMenu(){
     $("#menu").classList.add("on");
   });
   $("#fs").addEventListener("click", toggleFS);
+  const lb = $("#log-btn");
+  if(lb) lb.addEventListener("click", ()=>$("#logpane").classList.toggle("on"));
   $("#snd").addEventListener("click", ()=>{
     UI.sound = !UI.sound;
     $("#snd").textContent = UI.sound ? "🔊" : "🔇";
