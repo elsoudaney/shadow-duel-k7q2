@@ -1910,6 +1910,8 @@ document.addEventListener("click", e=>{
     UI.suppressClick = false;
   }
 }, true);
+/* أي لمسة جديدة تلغي كتم الكليكة، عشان زرار التأكيد اللي بيظهر بعد السحب يشتغل من أول ضغطة */
+document.addEventListener("pointerdown", ()=>{ UI.suppressClick = false; }, true);
 
 /* ---------- سحب الكارت من اليد إلى الملعب ---------- */
 function legalDropZones(card, pl){
@@ -2851,7 +2853,7 @@ function initMenu(){
     UI.sound = !UI.sound;
     $("#snd").textContent = UI.sound ? "🔊" : "🔇";
   });
-  $("#zoom").addEventListener("click", ()=>$("#zoom").classList.remove("on"));
+  $("#zoom").addEventListener("pointerdown", ()=>$("#zoom").classList.remove("on"));
   $("#menu-btn").addEventListener("click", ()=>{
     $("#duel").classList.remove("on");
     $("#menu").classList.add("on");
