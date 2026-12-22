@@ -144,6 +144,12 @@ body{touch-action:manipulation}
 .slot.fs{width:calc(var(--cw)*.78)}
 .slot.drop{border-color:rgba(84,196,139,.9);background:rgba(84,196,139,.07);
   box-shadow:0 0 0 1px rgba(84,196,139,.45) inset,0 0 20px rgba(84,196,139,.28)}
+.slot.dropatk{border-color:rgba(224,87,79,.9);background:rgba(224,87,79,.08);
+  box-shadow:0 0 0 1px rgba(224,87,79,.5) inset,0 0 20px rgba(224,87,79,.3)}
+.slot.dropatk.hover,.hud.dropatk.hover{background:rgba(224,87,79,.2);border-color:#ff8f88;
+  box-shadow:0 0 0 2px rgba(255,143,136,.6) inset,0 0 26px rgba(224,87,79,.45)}
+.hud.dropatk{outline:2px dashed rgba(224,87,79,.8);outline-offset:-3px}
+.slot{touch-action:none}
 .slot.drop.hover{background:rgba(84,196,139,.18);border-color:#8ef0b6;
   box-shadow:0 0 0 2px rgba(142,240,182,.6) inset,0 0 26px rgba(84,196,139,.45)}
 .dragghost{position:fixed;left:0;top:0;transform:translate(-50%,-50%) rotate(-4deg) scale(1.06);z-index:95;
@@ -2023,6 +2029,113 @@ function wireHandCard(el, idx, pl, interactive){
   el.addEventListener("contextmenu", ev=>{ if(done) ev.preventDefault(); });
 }
 
+/* ---------- سحب وحش للهجوم ---------- */
+function wireMonsterSlot(slot, plIdx, zi){
+  let timer=null, sx=0, sy=0, dragging=false, ghost=null, hovered=null, done=false;
+  const side = plIdx===0 ? "me" : "opp";
+  const foeSide = plIdx===0 ? "opp" : "me";
+
+  const canAttackNow = ()=>{
+    const s = GS.st;
+    if(!s || s.over) return false;
+    if(s.active!==plIdx) return false;
+    if(s.players[plIdx].isAI) return false;
+    if(s.phase!=="battle") return false;
+    return canAttack(s.players[plIdx], zi);
+  };
+  const clearHL = ()=>{ document.querySelectorAll(".slot.dropatk").forEach(x=>x.classList.remove("dropatk","hover")); };
+
+  const start = ()=>{
+    const s = GS.st;
+    const m = s.players[plIdx].monsters[zi];
+    if(!m || m.faceDown) return;
+    const foe = s.players[1-plIdx];
+    const targets = foe.monsters.map((x,i)=>x?i:null).filter(x=>x!==null);
+    ghost = document.createElement("div");
+    ghost.className = "dragghost";
+    ghost.innerHTML = cardHTML(m.card,{});
+    document.body.appendChild(ghost);
+    const r = slot.getBoundingClientRect();
+    ghost.style.width = r.width+"px"; ghost.style.height = r.height+"px";
+    if(targets.length){
+      targets.forEach(t=>{
+        const sl = document.querySelector('.slot[data-side="'+foeSide+'"][data-type="mon"][data-zi="'+t+'"]');
+        if(sl) sl.classList.add("dropatk");
+      });
+    } else {
+      const hud = document.querySelector('.hud[data-side="'+foeSide+'"]');
+      if(hud) hud.classList.add("dropatk");
+    }
+    setHint(targets.length ? "أفلت على وحش الخصم لتهاجمه" : "أفلت في ناحية الخصم للهجوم المباشر");
+    H.sfx && H.sfx("attack");
+  };
+
+  const move = ev=>{
+    if(!ghost) return;
+    ghost.style.left = ev.clientX+"px";
+    ghost.style.top = ev.clientY+"px";
+    const under = document.elementFromPoint(ev.clientX, ev.clientY);
+    const sl = under && under.closest ? under.closest(".slot.dropatk, .hud.dropatk") : null;
+    if(hovered && hovered!==sl) hovered.classList.remove("hover");
+    hovered = sl || null;
+    if(hovered) hovered.classList.add("hover");
+  };
+
+  const finish = ev=>{
+    const under = ev ? document.elementFromPoint(ev.clientX, ev.clientY) : null;
+    const hit = under && under.closest ? under.closest(".slot.dropatk, .hud.dropatk") : null;
+    if(ghost){ ghost.remove(); ghost=null; }
+    clearHL();
+    const hud = document.querySelector('.hud.dropatk'); if(hud) hud.classList.remove("dropatk");
+    hovered = null;
+    if(!hit){ setHint("أُلغي الهجوم"); return; }
+    let target = null;
+    if(hit.classList.contains("slot")) target = +hit.dataset.zi;
+    UI.suppressClick = true;
+    setTimeout(()=>{ UI.suppressClick=false; }, 700);
+    doAttack(zi, target);
+  };
+
+  const onDown = ev=>{
+    if(ev.button!==undefined && ev.button>0) return;
+    sx=ev.clientX; sy=ev.clientY; done=false; dragging=false;
+    clearTimeout(timer);
+    timer = setTimeout(()=>{
+      if(dragging) return;
+      const m = GS.st && GS.st.players[plIdx].monsters[zi];
+      if(m && !m.faceDown){ done=true; UI.suppressClick=true; setTimeout(()=>{UI.suppressClick=false;},700); showZoom(m.card); }
+    }, 430);
+  };
+  const onMove = ev=>{
+    if(done) return;
+    if(!dragging){
+      if(Math.hypot(ev.clientX-sx, ev.clientY-sy) < 10) return;
+      if(!canAttackNow()) return;
+      dragging = true;
+      clearTimeout(timer);
+      start();
+      if(!ghost){ dragging=false; return; }
+    }
+    if(ev.cancelable) ev.preventDefault();
+    move(ev);
+  };
+  const onUp = ev=>{
+    clearTimeout(timer);
+    if(dragging){ dragging=false; finish(ev); done=true; }
+    else if(!done){ onSlotClick(side, "mon", zi); done=true; }
+    window.removeEventListener("pointermove", onMove);
+    window.removeEventListener("pointerup", onUp);
+    window.removeEventListener("pointercancel", onUp);
+  };
+  slot.addEventListener("pointerdown", ev=>{
+    onDown(ev);
+    window.addEventListener("pointermove", onMove, {passive:false});
+    window.addEventListener("pointerup", onUp);
+    window.addEventListener("pointercancel", onUp);
+  });
+  slot.addEventListener("contextmenu", ev=>{ if(done) ev.preventDefault(); });
+}
+
 /* ---------- مقاس الشاشة ---------- */
 function fit(){
   const arena = $(".arena");
@@ -2764,14 +2877,7 @@ function initBoard(){
     for(let i=0;i<5;i++){
       const s = el("div","slot");
       s.dataset.side = side; s.dataset.type="mon"; s.dataset.zi=i;
-      s.addEventListener("click", ()=>onSlotClick(side,"mon",i));
-      attachLongPress(s, ()=>{
-        if(!GS.st) return null;
-        const m = GS.st.players[plIdx].monsters[i];
-        if(!m) return null;
-        if(m.faceDown) return plIdx===0 ? m.card : null;
-        return m.card;
-      });
+      wireMonsterSlot(s, plIdx, i);
       monRow.appendChild(s);
     }
     for(let i=0;i<5;i++){
