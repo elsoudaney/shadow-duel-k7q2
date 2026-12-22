@@ -116,8 +116,7 @@ body{touch-action:manipulation}
     radial-gradient(circle,rgba(227,189,114,.05) 0 34%,transparent 35%),
     repeating-conic-gradient(from 0deg at 50% 50%,rgba(227,189,114,.09) 0deg 1.2deg,transparent 1.2deg 15deg);
   mask-image:radial-gradient(circle,#000 34%,rgba(0,0,0,.55) 46%,transparent 62%)}
-.pilescol{display:flex;flex-direction:column;justify-content:space-between;flex:0 0 auto;width:var(--sidew,34px);padding:2px 0}
-.pgroup{display:flex;flex-direction:column;gap:4px}
+
 .pile{width:var(--sidew,34px);height:calc(var(--sidew,34px)*1.34);border-radius:5px;
   border:1px solid var(--line);background:linear-gradient(150deg,#241a3c,#141024);
   display:grid;place-items:center;font-size:8.5px;color:var(--dim);position:relative;overflow:hidden}
@@ -125,7 +124,16 @@ body{touch-action:manipulation}
   background:rgba(0,0,0,.55)}
 .pile.gy{background:linear-gradient(150deg,#2a1a1a,#140f14);border-color:rgba(224,87,79,.35)}
 .board{display:flex;flex-direction:column;justify-content:space-evenly;gap:var(--gap);flex:0 1 auto;min-width:0;padding:1px 0}
-.half{display:flex;flex-direction:column;gap:var(--gap)}
+.half{display:grid;grid-template-columns:auto 1fr auto;align-items:stretch;gap:calc(var(--gap)*.9)}
+.half .rows{display:flex;flex-direction:column;justify-content:center;gap:var(--gap);min-width:0}
+.half .piles{display:flex;flex-direction:column;justify-content:space-between;gap:4px;width:var(--sidew,34px)}
+.half .piles .pile{flex:0 0 auto}
+.half.me .deckgroup{order:1}
+.half.me .rows{order:2}
+.half.me .extragroup{order:3}
+.half.opp .extragroup{order:1}
+.half.opp .rows{order:2}
+.half.opp .deckgroup{order:3}
 .row{display:flex;gap:var(--gap);justify-content:center}
 .mid{display:flex;align-items:center;justify-content:center;gap:8px;height:auto;min-height:26px;position:relative;padding:0 2px;z-index:2}
 .mid:before,.mid:after{content:"";flex:1;height:1px;background:linear-gradient(90deg,transparent,var(--line),transparent)}
@@ -141,7 +149,8 @@ body{touch-action:manipulation}
   border:1px solid rgba(227,189,114,.17);
   background:radial-gradient(70% 60% at 50% 40%,rgba(120,90,190,.10),rgba(255,255,255,.015));
   transition:border-color .15s,box-shadow .15s}
-.slot.fs{width:calc(var(--cw)*.78)}
+.slot.fs{width:calc(var(--cw)*.78);flex:0 0 auto}
+.half.me .row.strow{flex-direction:row-reverse}
 .slot.drop{border-color:rgba(84,196,139,.9);background:rgba(84,196,139,.07);
   box-shadow:0 0 0 1px rgba(84,196,139,.45) inset,0 0 20px rgba(84,196,139,.28)}
 .slot.dropatk{border-color:rgba(224,87,79,.9);background:rgba(224,87,79,.08);
@@ -189,7 +198,8 @@ body{touch-action:manipulation}
     radial-gradient(60% 50% at 50% 45%,#3a2a5e,#150f26 75%)}
 .card.down .back:after{content:"⟡";font-size:calc(var(--cw)*.42);color:rgba(227,189,114,.55);
   text-shadow:0 0 12px rgba(227,189,114,.6)}
-.card.tapped{transform:rotate(90deg) scale(.94)}
+.card.rot{transform:rotate(90deg) scale(.69)}
+.card.rot .lvl{opacity:.9}
 .card.atk{box-shadow:0 0 0 2px #ff9b4a,0 0 18px rgba(255,155,74,.5)}
 .card.def{box-shadow:0 0 0 2px #5aa9e6,0 0 18px rgba(90,169,230,.45)}
 .card.sel{box-shadow:0 0 0 2px var(--gold),0 0 22px rgba(227,189,114,.6);transform:translateY(-3px)}
@@ -341,27 +351,35 @@ body{touch-action:manipulation}
     <div class="arena">
       <div class="board">
         <div class="half opp">
-          <div class="row strow"></div>
-          <div class="row monrow"></div>
+          <div class="piles deckgroup">
+            <div class="pile" data-side="opp" data-pile="deck">مجموعة<span class="n">0</span></div>
+            <div class="pile" data-side="opp" data-pile="gy">مقبرة<span class="n">0</span></div>
+          </div>
+          <div class="rows">
+            <div class="row strow"></div>
+            <div class="row monrow"></div>
+          </div>
+          <div class="piles extragroup">
+            <div class="pile" data-side="opp" data-pile="extra">إضافي<span class="n">0</span></div>
+          </div>
         </div>
-        <div class="mid"><div class="lastlog" id="lastlog"></div><span class="phase-tag"></span></div>
+      <div class="mid"><div class="lastlog" id="lastlog"></div><span class="phase-tag"></span></div>
         <div class="half me">
-          <div class="row monrow"></div>
-          <div class="row strow"></div>
+          <div class="piles deckgroup">
+            <div class="pile" data-side="me" data-pile="gy">مقبرة<span class="n">0</span></div>
+            <div class="pile" data-side="me" data-pile="deck">مجموعة<span class="n">0</span></div>
+          </div>
+          <div class="rows">
+            <div class="row monrow"></div>
+            <div class="row strow"></div>
+          </div>
+          <div class="piles extragroup">
+            <div class="pile" data-side="me" data-pile="extra">إضافي<span class="n">0</span></div>
+          </div>
         </div>
       </div>
       <div id="miniDock"></div>
       <div id="playpop"></div>
-      <div class="pilescol">
-        <div class="pgroup">
-          <div class="pile" data-side="opp" data-pile="gy">مقبرة<span class="n">0</span></div>
-          <div class="pile" data-side="opp" data-pile="deck">مجموعة<span class="n">0</span></div>
-        </div>
-        <div class="pgroup">
-          <div class="pile" data-side="me" data-pile="deck">مجموعة<span class="n">0</span></div>
-          <div class="pile" data-side="me" data-pile="gy">مقبرة<span class="n">0</span></div>
-        </div>
-      </div>
     </div>
     <aside class="pane pane-log">
       <h4>سجل المباراة</h4>
@@ -2154,11 +2172,12 @@ function fit(){
   root.style.setProperty("--gap", gap+"px");
   const hcw = Math.min(W/5.05, 104);
   root.style.setProperty("--hcw", hcw+"px");
-  const availW = W - sideW*2 - gap*2 - 10;
+  const availW = W - sideW*2 - gap*4 - 8;
   const availH = H - 6;
   const midH = 24;
   const rowH = (availH - midH - gap*4)/4;
-  let cw = Math.min((availW - gap*4)/5, rowH/1.45);
+  // الصف فيه 5 خانات + خانة الميدان (0.78 من العرض)
+  let cw = Math.min((availW - gap*5)/5.78, rowH/1.45);
   cw = Math.max(34, Math.min(cw, 132));
   root.style.setProperty("--cw", cw+"px");
 }
@@ -2183,14 +2202,13 @@ function renderSide(plIdx){
     slot.innerHTML = "";
     if(m){
       const a = atkOf(pl,m), d = defOf(pl,m);
-      let extra = "";
-      if(!m.faceDown){ extra = m.pos==="atk" ? " atk" : " def"; }
+      let extra = m.pos==="def" ? " rot" : "";
+      if(!m.faceDown){ extra += m.pos==="atk" ? " atk" : " def"; }
       let buff = "";
       const base = m.card;
       if(a!==base.atk || d!==base.def) buff = `+${a-base.atk}/${d-base.def}`;
       slot.innerHTML = cardHTML(m.card, {faceDown:m.faceDown, atk:a, def:d, extra, buff});
-      const c = slot.firstElementChild;
-      if(m.attacked && !m.faceDown) c.classList.add("tapped");
+
     }
     // تفاعل
     const isActiveOwner = plIdx===GS.st.active;
@@ -2222,6 +2240,8 @@ function renderSide(plIdx){
   if(dk) dk.innerHTML = `مجموعة<span class="n">${pl.deck.length}</span>`;
   const gy = document.querySelector(`.pile[data-side="${side}"][data-pile="gy"]`);
   if(gy){ gy.innerHTML = `مقبرة<span class="n">${pl.gy.length}</span>`; gy.classList.add("gy"); }
+  const ex = document.querySelector(`.pile[data-side="${side}"][data-pile="extra"]`);
+  if(ex){ ex.innerHTML = `إضافي<span class="n">0</span>`; ex.classList.add("extra"); }
 }
 
 function renderHUD(){
@@ -2653,9 +2673,6 @@ async function doAttack(zi, ti){
   const defPl = s.players[1-s.active];
   const m = atkPl.monsters[zi];
   if(!m) return;
-  const targetName = (ti!==null && ti!==undefined && defPl.monsters[ti]) ? defPl.monsters[ti].card.n : "هجوم مباشر";
-  const ok = await askConfirm("تأكيد الهجوم", `${m.card.n} ← ${targetName}`);
-  if(!ok){ setHint(""); return; }
   UI.sel = null;
   GS.busy = true;
   try{ await declareAttack(zi, ti); }
